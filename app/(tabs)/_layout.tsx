@@ -47,13 +47,13 @@ export default function TabsLayout() {
   return (
   <Tabs screenOptions={{ headerShown: false }}>
     <Tabs.Screen name="index" options={{ title: 'Home', headerShown: false }} />
-    <Tabs.Screen name="explore" options={{ title: 'Explore', headerShown: false }} />
+    <Tabs.Screen name="calendar" options={{ title: 'Calendar', headerShown: false }} />
     <Tabs.Screen name="settings" options={{ title: 'Settings', headerShown: false }} />
 
     <Tabs.Screen
-      name="roleHome"
+      name="qr-scan"
       options={{
-        title: 'Dashboard',
+        title: 'QR-Scan',
         headerShown: false,
         href:
           role &&

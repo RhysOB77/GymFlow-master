@@ -46,7 +46,7 @@ export default function Login() {
       return;
     }
 
-    router.replace('/(tabs)');
+    router.replace('/');
   };
 
   return (
