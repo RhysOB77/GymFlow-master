@@ -53,3 +53,11 @@ Join our community of developers creating universal apps.
 npx expo install @supabase/supabase-js @react-native-async-storage/async-storage react-native-url-polyfill expo-secure-store
 
 npx expo install @react-native-picker/picker 
+
+npx expo install react-native-qrcode-svg
+npx expo install react-native-svg
+
+npx expo install expo-camera
+npx expo install expo-status-bar
+
+npx expo install react-native-calendars

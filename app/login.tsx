@@ -7,6 +7,46 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { supabase } from '@/supabaseClient';
 
+function DumbbellLogo() {
+  const PLATE_COLOR = '#0BCD4C';
+  const BAR_COLOR = '#09a83e';
+  const COLLAR_COLOR = '#07922f';
+
+  return (
+    <View style={logo.wrapper}>
+      <View style={[logo.plate, { backgroundColor: PLATE_COLOR }]} />
+      <View style={[logo.collar, { backgroundColor: COLLAR_COLOR }]} />
+      <View style={[logo.bar, { backgroundColor: BAR_COLOR }]} />
+      <View style={[logo.collar, { backgroundColor: COLLAR_COLOR }]} />
+      <View style={[logo.plate, { backgroundColor: PLATE_COLOR }]} />
+    </View>
+  );
+}
+
+const logo = StyleSheet.create({
+  wrapper: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 12,
+  },
+  plate: {
+    width: 18,
+    height: 64,
+    borderRadius: 4,
+  },
+  collar: {
+    width: 10,
+    height: 44,
+    borderRadius: 3,
+  },
+  bar: {
+    width: 120,
+    height: 20,
+    borderRadius: 10,
+  },
+});
+
 export default function Login() {
   const router = useRouter();
   const [email, setEmail] = useState('');
@@ -32,7 +72,6 @@ export default function Login() {
       return;
     }
 
-    // Fetch user role
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
       .select('role')
@@ -55,6 +94,14 @@ export default function Login() {
         contentContainerStyle={styles.scrollContent}
         keyboardShouldPersistTaps="handled"
       >
+        <View style={styles.logoBlock}>
+          <DumbbellLogo />
+          <ThemedText style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
+            GymFlow
+          </ThemedText>
+          <ThemedText style={styles.tagline}>TRAIN SMARTER</ThemedText>
+        </View>
+
         <ThemedText type="title">Login</ThemedText>
 
         <ThemedInput
@@ -80,7 +127,6 @@ export default function Login() {
           />
         </View>
 
-        {/* Reset Password Button */}
         <Pressable
           style={styles.button}
           onPress={() => router.push('/reset-password')}
@@ -104,8 +150,30 @@ const styles = StyleSheet.create({
   container: { flex: 1, padding: 20 },
   scrollContent: {
     flexGrow: 1,
-    justifyContent: 'center', // centers when content is smaller
+    justifyContent: 'center',
     gap: 16,
   },
   button: { marginTop: 8 },
+  logoBlock: {
+    alignItems: 'center',
+    marginBottom: 8,
+  },
+  title: {
+    fontSize: 52,
+    fontWeight: '800',
+    color: '#0BCD4C',
+    letterSpacing: -2,
+    textAlign: 'center',
+    lineHeight: 58,
+    paddingTop: 10,
+  },
+  tagline: {
+    fontSize: 11,
+    fontWeight: '600',
+    color: '#07922f',
+    letterSpacing: 6,
+    textAlign: 'center',
+    marginTop: 4,
+    paddingBottom: 32,
+  },
 });

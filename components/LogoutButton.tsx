@@ -1,4 +1,5 @@
 import { supabase } from '@/supabaseClient';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert, Button, StyleSheet } from 'react-native';
@@ -10,13 +11,16 @@ export function LogoutButton() {
 
   const handleLogout = async () => {
     setLoading(true);
-    const { error } = await supabase.auth.signOut();
+    const { error } = await supabase.auth.signOut({ scope: 'global' });
+
+    const keys = await AsyncStorage.getAllKeys();
+    console.log('=== ASYNCSTORAGE AFTER LOGOUT:', keys);
+
     setLoading(false);
 
     if (error) {
       Alert.alert('Logout failed', error.message);
     } else {
-      // Navigate to login page
       router.replace('/login');
     }
   };

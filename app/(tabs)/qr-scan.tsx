@@ -1,65 +1,346 @@
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
 import { supabase } from '@/supabaseClient';
-import { useEffect, useState } from 'react';
-import { ActivityIndicator, Text, View } from 'react-native';
+import { CameraView, useCameraPermissions } from 'expo-camera';
+import { StatusBar } from 'expo-status-bar';
+import { useEffect, useRef, useState } from 'react';
+import {
+  ActivityIndicator,
+  Animated,
+  Pressable,
+  ScrollView,
+  StyleSheet,
+  View,
+} from 'react-native';
 
+type UserProfile = {
+  id: string;
+  first_name?: string;
+  last_name?: string;
+  phone?: string;
+  dob?: string;
+  sex?: string;
+  created_at?: string;
+  role: string;
+  status?: string;
+};
 
-
-export default function RoleHome() {
-  const [role, setRole] = useState<string | null>(null);
+export default function ScannerScreen() {
+  const [permission, requestPermission] = useCameraPermissions();
+  const [adminRole, setAdminRole] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+
+  const [scannedId, setScannedId] = useState<string | null>(null);
+  const [profile, setProfile] = useState<UserProfile | null>(null);
+  const [lookingUp, setLookingUp] = useState(false);
+  const [scanError, setScanError] = useState<string | null>(null);
+  const [scanning, setScanning] = useState(true);
+
+  const fadeAnim = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     const fetchRole = async () => {
-      const {
-        data: { user },
-      } = await supabase.auth.getUser();
-
-      if (!user) {
-        setRole(null);
-        setLoading(false);
-        return;
-      }
-
-      const { data: profile } = await supabase
-        .from('profiles')
-        .select('role')
-        .eq('id', user.id)
-        .single();
-
-      setRole(profile?.role ?? 'member');
+      const { data: { user } } = await supabase.auth.getUser();
+      if (!user) { setAdminRole(null); setLoading(false); return; }
+      const { data: p } = await supabase
+        .from('profiles').select('role').eq('id', user.id).single();
+      setAdminRole(p?.role ?? 'member');
       setLoading(false);
     };
-
     fetchRole();
   }, []);
 
+  const showCard = () => {
+    Animated.spring(fadeAnim, { toValue: 1, useNativeDriver: true, tension: 60, friction: 8 }).start();
+  };
+
+  const handleScan = async (data: string) => {
+    if (!scanning) return;
+    setScanning(false);
+    setScannedId(data);
+    setProfile(null);
+    setScanError(null);
+    setLookingUp(true);
+    fadeAnim.setValue(0);
+
+    const { data: profileData, error } = await supabase
+      .from('profiles')
+      .select('*')
+      .eq('id', data)
+      .single();
+
+    setLookingUp(false);
+
+    if (error || !profileData) {
+      setScanError('No user found for this QR code.');
+    } else {
+      setProfile(profileData);
+    }
+    showCard();
+  };
+
+  const resetScan = () => {
+    setScannedId(null);
+    setProfile(null);
+    setScanError(null);
+    setScanning(true);
+    fadeAnim.setValue(0);
+  };
+
   if (loading) {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" />
-      </View>
+      <ThemedView style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
+        <ActivityIndicator size="large" color="#0BCD4C" />
+      </ThemedView>
     );
   }
 
-  if (role !== 'admin') {
+  if (adminRole !== 'admin') {
     return (
-      <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <Text style={{ fontSize: 18, fontWeight: 'bold' }}>
-          Access Denied
-        </Text>
-        <Text>You do not have permission to view this page.</Text>
-      </View>
+      <ThemedView style={styles.centred}>
+        <ThemedText style={styles.accessTitle}>Access Denied</ThemedText>
+        <ThemedText style={styles.accessSub}>You do not have permission to view this page.</ThemedText>
+      </ThemedView>
     );
   }
 
+  const roleBadgeColor = (role?: string) => {
+    if (role === 'admin') return { bg: 'rgba(11,205,76,0.12)', text: '#0BCD4C' };
+    return { bg: 'rgba(0,0,0,0.06)', text: '#555' };
+  };
+
+  const fullName = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ');
 
   return (
-    <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center', gap: 10 }}>
-      <Text style={{ fontSize: 18, fontWeight: 'bold' }}>
-        Special dashboard for your role!
-      </Text>
-    </View>
+    <ThemedView style={styles.container}>
+      <StatusBar style="auto" />
+      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+
+        <ThemedText style={styles.pageTitle}>Member Scanner</ThemedText>
+        <ThemedText style={styles.pageSub}>Point camera at a member's QR code</ThemedText>
+
+        {/* Camera */}
+        <View style={styles.cameraWrap}>
+          {permission?.granted ? (
+            <CameraView
+              style={styles.camera}
+              facing="back"
+              barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
+              onBarcodeScanned={({ data }) => handleScan(data)}
+            />
+          ) : (
+            <View style={styles.permissionBox}>
+              <ThemedText style={styles.permText}>Camera access needed</ThemedText>
+              <Pressable style={styles.permBtn} onPress={requestPermission}>
+                <ThemedText style={styles.permBtnText}>Grant Permission</ThemedText>
+              </Pressable>
+            </View>
+          )}
+
+          {/* Corner brackets overlay */}
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
+            <View style={styles.cornerTL} />
+            <View style={styles.cornerTR} />
+            <View style={styles.cornerBL} />
+            <View style={styles.cornerBR} />
+          </View>
+        </View>
+
+        {/* Result card */}
+        {lookingUp && (
+          <View style={styles.resultCard}>
+            <ActivityIndicator color="#0BCD4C" />
+            <ThemedText style={styles.lookingUpText}>Looking up member…</ThemedText>
+          </View>
+        )}
+
+        {!lookingUp && (profile || scanError) && (
+          <Animated.View style={[styles.resultCard, { opacity: fadeAnim, transform: [{ translateY: fadeAnim.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }] }]}>
+            {scanError ? ( // not found profile
+              <>
+                <View style={styles.errorIcon}><ThemedText style={styles.errorIconText}>!</ThemedText></View>
+                <ThemedText style={styles.errorTitle}>Unknown QR Code</ThemedText>
+                <ThemedText style={styles.errorSub}>{scanError}</ThemedText>
+              </>
+            ) : profile ? ( // found profile
+              <>
+                {profile.status ? (
+                  <View style={[styles.activity, { backgroundColor: profile.status === 'active' ? '#0BCD4C' : '#dc3232' }]}>
+                    <ThemedText style={styles.activityText}>
+                      {profile.status.charAt(0).toUpperCase() + profile.status.slice(1)}
+                    </ThemedText>
+                  </View>
+                ) : null}
+
+                {fullName ? (
+                  <ThemedText style={styles.userName}>{fullName}</ThemedText>
+                ) : null}
+
+                <View style={[styles.roleBadge, { backgroundColor: roleBadgeColor(profile.role).bg }]}>
+                  <ThemedText style={[styles.roleBadgeText, { color: roleBadgeColor(profile.role).text }]}>
+                    {profile.role ? profile.role.charAt(0).toUpperCase() + profile.role.slice(1) : 'Member'}
+                  </ThemedText>
+                </View>
+
+                <View style={styles.divider} />
+
+                <View style={styles.infoRow}>
+                  <ThemedText style={styles.infoLabel}>User ID</ThemedText>
+                  <ThemedText style={styles.infoValue} numberOfLines={1} ellipsizeMode="middle">
+                    {profile.id}
+                  </ThemedText>
+                </View>
+
+                {profile.phone ? (
+                  <View style={styles.infoRow}>
+                    <ThemedText style={styles.infoLabel}>Phone</ThemedText>
+                    <ThemedText style={styles.infoValue}>{profile.phone}</ThemedText>
+                  </View>
+                ) : null}
+
+                {profile.dob ? (
+                  <View style={styles.infoRow}>
+                    <ThemedText style={styles.infoLabel}>Date of Birth</ThemedText>
+                    <ThemedText style={styles.infoValue}>
+                      {new Date(profile.dob).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
+                    </ThemedText>
+                  </View>
+                ) : null}
+
+                {profile.sex ? (
+                  <View style={styles.infoRow}>
+                    <ThemedText style={styles.infoLabel}>Sex</ThemedText>
+                    <ThemedText style={styles.infoValue}>
+                      {profile.sex.charAt(0).toUpperCase() + profile.sex.slice(1)}
+                    </ThemedText>
+                  </View>
+                ) : null}
+
+                {profile.created_at ? (
+                  <View style={styles.infoRow}>
+                    <ThemedText style={styles.infoLabel}>Member since</ThemedText>
+                    <ThemedText style={styles.infoValue}>
+                      {new Date(profile.created_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric' })}
+                    </ThemedText>
+                  </View>
+                ) : null}
+              </>
+            ) : null}
+
+            <Pressable style={styles.scanAgainBtn} onPress={resetScan}>
+              <ThemedText style={styles.scanAgainText}>Scan again</ThemedText>
+            </Pressable>
+          </Animated.View>
+        )}
+
+      </ScrollView>
+    </ThemedView>
   );
 }
 
+const CORNER = 20;
+const BORDER = 3;
 
+const styles = StyleSheet.create({
+  container: { flex: 1 },
+  scroll: { alignItems: 'center', paddingTop: 64, paddingBottom: 48, paddingHorizontal: 24, gap: 20 },
+  centred: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
+  accessTitle: { fontSize: 20, fontWeight: '700', marginBottom: 8 },
+  accessSub: { fontSize: 14, opacity: 0.5, textAlign: 'center' },
+  pageTitle: { fontSize: 26, fontWeight: '700', textAlign: 'center', lineHeight: 34 },
+  pageSub: { fontSize: 14, opacity: 0.45, textAlign: 'center' },
+
+  cameraWrap: {
+    width: 280,
+    height: 280,
+    borderRadius: 16,
+    overflow: 'hidden',
+    backgroundColor: '#111',
+    marginVertical: 8,
+  },
+  camera: { 
+    width: '100%', 
+    height: '100%' 
+  },
+  permissionBox: { flex: 1,
+    alignItems: 'center', 
+    justifyContent: 'center', 
+    gap: 12, 
+    padding: 20 
+  },
+  permText: { fontSize: 14, textAlign: 'center', opacity: 0.6 },
+  permBtn: { backgroundColor: '#0BCD4C', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 },
+  permBtnText: { color: '#fff', fontWeight: '600', fontSize: 14 },
+
+  cornerTL: { position: 'absolute', top: 16, left: 16, width: CORNER, height: CORNER, borderTopWidth: BORDER, borderLeftWidth: BORDER, borderColor: '#0BCD4C', borderTopLeftRadius: 4 },
+  cornerTR: { position: 'absolute', top: 16, right: 16, width: CORNER, height: CORNER, borderTopWidth: BORDER, borderRightWidth: BORDER, borderColor: '#0BCD4C', borderTopRightRadius: 4 },
+  cornerBL: { position: 'absolute', bottom: 16, left: 16, width: CORNER, height: CORNER, borderBottomWidth: BORDER, borderLeftWidth: BORDER, borderColor: '#0BCD4C', borderBottomLeftRadius: 4 },
+  cornerBR: { position: 'absolute', bottom: 16, right: 16, width: CORNER, height: CORNER, borderBottomWidth: BORDER, borderRightWidth: BORDER, borderColor: '#0BCD4C', borderBottomRightRadius: 4 },
+
+  resultCard: {
+    width: '100%',
+    backgroundColor: '#fff',
+    borderRadius: 20,
+    padding: 24,
+    alignItems: 'center',
+    gap: 10,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08,
+    shadowRadius: 16,
+    elevation: 4,
+  },
+  lookingUpText: { fontSize: 14, opacity: 0.5 },
+
+  activity: {
+    width: 64,
+    height: 64,
+    borderRadius: 32,
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 4,
+  },
+  activityText: {
+    fontSize: 16, 
+    fontWeight: '700', 
+    color: '#000', 
+    textAlign: 'center'
+  },
+
+  userName: { 
+    fontSize: 20, 
+    fontWeight: '700', 
+    color: '#000', 
+    textAlign: 'center' 
+  },
+  userEmail: { 
+    fontSize: 13, 
+    opacity: 0.45, 
+    textAlign: 'center' 
+  },
+
+  roleBadge: { paddingHorizontal: 14, paddingVertical: 4, borderRadius: 20, marginTop: 2 },
+  roleBadgeText: { fontSize: 13, fontWeight: '600' },
+
+  divider: { width: '100%', height: 0.5, backgroundColor: 'rgba(0,0,0,0.1)', marginVertical: 4 },
+
+  infoRow: { width: '100%', flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 12 },
+  infoLabel: { fontSize: 13, color: '#000', opacity: 0.4, flexShrink: 0 },
+  infoValue: { fontSize: 13, color: '#000', fontWeight: '500', flex: 1, textAlign: 'right' },
+
+  errorIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(220,50,50,0.1)', justifyContent: 'center', alignItems: 'center' },
+  errorIconText: { fontSize: 24, color: '#dc3232', fontWeight: '700' },
+  errorTitle: { fontSize: 17, fontWeight: '700', color: '#dc3232' },
+  errorSub: { fontSize: 13, opacity: 0.5, textAlign: 'center' },
+
+  scanAgainBtn: {
+    marginTop: 8,
+    backgroundColor: '#0BCD4C',
+    paddingHorizontal: 28,
+    paddingVertical: 12,
+    borderRadius: 12,
+    width: '100%',
+    alignItems: 'center',
+  },
+  scanAgainText: { color: '#fff', fontWeight: '600', fontSize: 15 },
+});

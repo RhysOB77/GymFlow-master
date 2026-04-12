@@ -1,17 +1,19 @@
 import { LogoutButton } from '@/components/LogoutButton';
-import { Text, View } from "react-native";
+import { ThemedText } from '@/components/themed-text';
+import { ThemedView } from '@/components/themed-view';
 
 export default function Settings() {
   return (
-    <View
+    <ThemedView
       style={{
         flex: 1,
-        justifyContent: "center",
+        justifyContent: "flex-start",
+        paddingTop: 20,
         alignItems: "center",
       }}
     >
-      <Text>Settings page</Text>
+      <ThemedText>Settings page</ThemedText>
       <LogoutButton />
-    </View>
+    </ThemedView>
   );
 }
