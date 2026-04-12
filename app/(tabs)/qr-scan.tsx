@@ -28,6 +28,7 @@ type UserProfile = {
 export default function ScannerScreen() {
   const [permission, requestPermission] = useCameraPermissions();
   const [adminRole, setAdminRole] = useState<string | null>(null);
+  const [adminId, setAdminId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
   const [scannedId, setScannedId] = useState<string | null>(null);
@@ -35,6 +36,7 @@ export default function ScannerScreen() {
   const [lookingUp, setLookingUp] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
   const [scanning, setScanning] = useState(true);
+  const [checkedIn, setCheckedIn] = useState(false);
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
 
@@ -45,6 +47,7 @@ export default function ScannerScreen() {
       const { data: p } = await supabase
         .from('profiles').select('role').eq('id', user.id).single();
       setAdminRole(p?.role ?? 'member');
+      setAdminId(user.id);
       setLoading(false);
     };
     fetchRole();
@@ -54,12 +57,23 @@ export default function ScannerScreen() {
     Animated.spring(fadeAnim, { toValue: 1, useNativeDriver: true, tension: 60, friction: 8 }).start();
   };
 
+
+  const scanLock = useRef(false);
+
   const handleScan = async (data: string) => {
+    if (scanLock.current) return;
+    scanLock.current = true;  // blocks immediately, no re-render delay
+
+    setScanning(false);
+    setScannedId(data);
+
+
     if (!scanning) return;
     setScanning(false);
     setScannedId(data);
     setProfile(null);
     setScanError(null);
+    setCheckedIn(false);
     setLookingUp(true);
     fadeAnim.setValue(0);
 
@@ -69,20 +83,47 @@ export default function ScannerScreen() {
       .eq('id', data)
       .single();
 
-    setLookingUp(false);
-
     if (error || !profileData) {
       setScanError('No user found for this QR code.');
-    } else {
-      setProfile(profileData);
+      setLookingUp(false);
+      showCard();
+      return;
     }
+
+    setProfile(profileData);
+
+    if (profileData.status !== 'active') {
+      setCheckedIn(false);
+      setScanError(null); // keep profile showing, just don't check in
+      setLookingUp(false);
+      showCard();
+      return;
+    }
+
+    // Only write attendance if active
+    const { error: attendanceError } = await supabase
+      .from('attendance')
+      .insert({
+        user_id: profileData.id,
+        checked_in_by: adminId,
+      });
+
+    if (attendanceError) {
+      console.warn('Attendance write failed:', attendanceError.message);
+    } else {
+      setCheckedIn(true);
+    }
+
+    setLookingUp(false);
     showCard();
   };
 
   const resetScan = () => {
+    scanLock.current = false;  // unlock when user presses scan again
     setScannedId(null);
     setProfile(null);
     setScanError(null);
+    setCheckedIn(false);
     setScanning(true);
     fadeAnim.setValue(0);
   };
@@ -119,7 +160,6 @@ export default function ScannerScreen() {
         <ThemedText style={styles.pageTitle}>Member Scanner</ThemedText>
         <ThemedText style={styles.pageSub}>Point camera at a member's QR code</ThemedText>
 
-        {/* Camera */}
         <View style={styles.cameraWrap}>
           {permission?.granted ? (
             <CameraView
@@ -137,7 +177,6 @@ export default function ScannerScreen() {
             </View>
           )}
 
-          {/* Corner brackets overlay */}
           <View pointerEvents="none" style={StyleSheet.absoluteFill}>
             <View style={styles.cornerTL} />
             <View style={styles.cornerTR} />
@@ -146,7 +185,6 @@ export default function ScannerScreen() {
           </View>
         </View>
 
-        {/* Result card */}
         {lookingUp && (
           <View style={styles.resultCard}>
             <ActivityIndicator color="#0BCD4C" />
@@ -156,13 +194,13 @@ export default function ScannerScreen() {
 
         {!lookingUp && (profile || scanError) && (
           <Animated.View style={[styles.resultCard, { opacity: fadeAnim, transform: [{ translateY: fadeAnim.interpolate({ inputRange: [0, 1], outputRange: [20, 0] }) }] }]}>
-            {scanError ? ( // not found profile
+            {scanError ? (
               <>
                 <View style={styles.errorIcon}><ThemedText style={styles.errorIconText}>!</ThemedText></View>
                 <ThemedText style={styles.errorTitle}>Unknown QR Code</ThemedText>
                 <ThemedText style={styles.errorSub}>{scanError}</ThemedText>
               </>
-            ) : profile ? ( // found profile
+            ) : profile ? (
               <>
                 {profile.status ? (
                   <View style={[styles.activity, { backgroundColor: profile.status === 'active' ? '#0BCD4C' : '#dc3232' }]}>
@@ -179,6 +217,24 @@ export default function ScannerScreen() {
                 <View style={[styles.roleBadge, { backgroundColor: roleBadgeColor(profile.role).bg }]}>
                   <ThemedText style={[styles.roleBadgeText, { color: roleBadgeColor(profile.role).text }]}>
                     {profile.role ? profile.role.charAt(0).toUpperCase() + profile.role.slice(1) : 'Member'}
+                  </ThemedText>
+                </View>
+
+                <View style={[styles.checkInBadge, {
+                  backgroundColor: checkedIn
+                    ? 'rgba(11,205,76,0.1)'
+                    : profile.status !== 'active'
+                    ? 'rgba(220,50,50,0.1)'
+                    : 'rgba(220,50,50,0.1)'
+                }]}>
+                  <ThemedText style={[styles.checkInText, {
+                    color: checkedIn ? '#0BCD4C' : '#dc3232'
+                  }]}>
+                    {checkedIn
+                      ? '✓ Checked in successfully'
+                      : profile.status !== 'active'
+                      ? '✗ Member is inactive — not checked in'
+                      : '⚠ Attendance not recorded'}
                   </ThemedText>
                 </View>
 
@@ -258,16 +314,8 @@ const styles = StyleSheet.create({
     backgroundColor: '#111',
     marginVertical: 8,
   },
-  camera: { 
-    width: '100%', 
-    height: '100%' 
-  },
-  permissionBox: { flex: 1,
-    alignItems: 'center', 
-    justifyContent: 'center', 
-    gap: 12, 
-    padding: 20 
-  },
+  camera: { width: '100%', height: '100%' },
+  permissionBox: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 20 },
   permText: { fontSize: 14, textAlign: 'center', opacity: 0.6 },
   permBtn: { backgroundColor: '#0BCD4C', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 },
   permBtnText: { color: '#fff', fontWeight: '600', fontSize: 14 },
@@ -300,27 +348,20 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     marginBottom: 4,
   },
-  activityText: {
-    fontSize: 16, 
-    fontWeight: '700', 
-    color: '#000', 
-    textAlign: 'center'
-  },
-
-  userName: { 
-    fontSize: 20, 
-    fontWeight: '700', 
-    color: '#000', 
-    textAlign: 'center' 
-  },
-  userEmail: { 
-    fontSize: 13, 
-    opacity: 0.45, 
-    textAlign: 'center' 
-  },
+  activityText: { fontSize: 16, fontWeight: '700', color: '#000', textAlign: 'center' },
+  userName: { fontSize: 20, fontWeight: '700', color: '#000', textAlign: 'center' },
 
   roleBadge: { paddingHorizontal: 14, paddingVertical: 4, borderRadius: 20, marginTop: 2 },
   roleBadgeText: { fontSize: 13, fontWeight: '600' },
+
+  checkInBadge: {
+    width: '100%',
+    paddingVertical: 8,
+    paddingHorizontal: 14,
+    borderRadius: 10,
+    alignItems: 'center',
+  },
+  checkInText: { fontSize: 13, fontWeight: '600' },
 
   divider: { width: '100%', height: 0.5, backgroundColor: 'rgba(0,0,0,0.1)', marginVertical: 4 },
 
