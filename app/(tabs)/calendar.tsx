@@ -61,7 +61,7 @@ export default function CalendarScreen() {
       .select('role')
       .eq('id', user.id)
       .single();
-    setIsAdmin(profile?.role === 'admin');
+    setIsAdmin(['admin', 'trainer', 'staff'].includes(profile?.role ?? ''));
   };
 
   const fetchAllEvents = async () => {

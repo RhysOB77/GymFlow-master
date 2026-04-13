@@ -31,14 +31,13 @@ export default function ScannerScreen() {
   const [adminId, setAdminId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
 
-  const [scannedId, setScannedId] = useState<string | null>(null);
   const [profile, setProfile] = useState<UserProfile | null>(null);
   const [lookingUp, setLookingUp] = useState(false);
   const [scanError, setScanError] = useState<string | null>(null);
-  const [scanning, setScanning] = useState(true);
   const [checkedIn, setCheckedIn] = useState(false);
 
   const fadeAnim = useRef(new Animated.Value(0)).current;
+  const scanLock = useRef(false);
 
   useEffect(() => {
     const fetchRole = async () => {
@@ -57,20 +56,10 @@ export default function ScannerScreen() {
     Animated.spring(fadeAnim, { toValue: 1, useNativeDriver: true, tension: 60, friction: 8 }).start();
   };
 
-
-  const scanLock = useRef(false);
-
   const handleScan = async (data: string) => {
     if (scanLock.current) return;
-    scanLock.current = true;  // blocks immediately, no re-render delay
+    scanLock.current = true;
 
-    setScanning(false);
-    setScannedId(data);
-
-
-    if (!scanning) return;
-    setScanning(false);
-    setScannedId(data);
     setProfile(null);
     setScanError(null);
     setCheckedIn(false);
@@ -94,13 +83,11 @@ export default function ScannerScreen() {
 
     if (profileData.status !== 'active') {
       setCheckedIn(false);
-      setScanError(null); // keep profile showing, just don't check in
       setLookingUp(false);
       showCard();
       return;
     }
 
-    // Only write attendance if active
     const { error: attendanceError } = await supabase
       .from('attendance')
       .insert({
@@ -119,12 +106,10 @@ export default function ScannerScreen() {
   };
 
   const resetScan = () => {
-    scanLock.current = false;  // unlock when user presses scan again
-    setScannedId(null);
+    scanLock.current = false;
     setProfile(null);
     setScanError(null);
     setCheckedIn(false);
-    setScanning(true);
     fadeAnim.setValue(0);
   };
 
@@ -136,7 +121,7 @@ export default function ScannerScreen() {
     );
   }
 
-  if (adminRole !== 'admin') {
+  if (!['admin', 'staff'].includes(adminRole ?? '')) {
     return (
       <ThemedView style={styles.centred}>
         <ThemedText style={styles.accessTitle}>Access Denied</ThemedText>
@@ -221,15 +206,9 @@ export default function ScannerScreen() {
                 </View>
 
                 <View style={[styles.checkInBadge, {
-                  backgroundColor: checkedIn
-                    ? 'rgba(11,205,76,0.1)'
-                    : profile.status !== 'active'
-                    ? 'rgba(220,50,50,0.1)'
-                    : 'rgba(220,50,50,0.1)'
+                  backgroundColor: checkedIn ? 'rgba(11,205,76,0.1)' : 'rgba(220,50,50,0.1)'
                 }]}>
-                  <ThemedText style={[styles.checkInText, {
-                    color: checkedIn ? '#0BCD4C' : '#dc3232'
-                  }]}>
+                  <ThemedText style={[styles.checkInText, { color: checkedIn ? '#0BCD4C' : '#dc3232' }]}>
                     {checkedIn
                       ? '✓ Checked in successfully'
                       : profile.status !== 'active'
@@ -307,12 +286,8 @@ const styles = StyleSheet.create({
   pageSub: { fontSize: 14, opacity: 0.45, textAlign: 'center' },
 
   cameraWrap: {
-    width: 280,
-    height: 280,
-    borderRadius: 16,
-    overflow: 'hidden',
-    backgroundColor: '#111',
-    marginVertical: 8,
+    width: 280, height: 280, borderRadius: 16,
+    overflow: 'hidden', backgroundColor: '#111', marginVertical: 8,
   },
   camera: { width: '100%', height: '100%' },
   permissionBox: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 20 },
@@ -326,41 +301,21 @@ const styles = StyleSheet.create({
   cornerBR: { position: 'absolute', bottom: 16, right: 16, width: CORNER, height: CORNER, borderBottomWidth: BORDER, borderRightWidth: BORDER, borderColor: '#0BCD4C', borderBottomRightRadius: 4 },
 
   resultCard: {
-    width: '100%',
-    backgroundColor: '#fff',
-    borderRadius: 20,
-    padding: 24,
-    alignItems: 'center',
-    gap: 10,
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 4 },
-    shadowOpacity: 0.08,
-    shadowRadius: 16,
-    elevation: 4,
+    width: '100%', backgroundColor: '#fff', borderRadius: 20,
+    padding: 24, alignItems: 'center', gap: 10,
+    shadowColor: '#000', shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.08, shadowRadius: 16, elevation: 4,
   },
   lookingUpText: { fontSize: 14, opacity: 0.5 },
 
-  activity: {
-    width: 64,
-    height: 64,
-    borderRadius: 32,
-    justifyContent: 'center',
-    alignItems: 'center',
-    marginBottom: 4,
-  },
+  activity: { width: 64, height: 64, borderRadius: 32, justifyContent: 'center', alignItems: 'center', marginBottom: 4 },
   activityText: { fontSize: 16, fontWeight: '700', color: '#000', textAlign: 'center' },
   userName: { fontSize: 20, fontWeight: '700', color: '#000', textAlign: 'center' },
 
   roleBadge: { paddingHorizontal: 14, paddingVertical: 4, borderRadius: 20, marginTop: 2 },
   roleBadgeText: { fontSize: 13, fontWeight: '600' },
 
-  checkInBadge: {
-    width: '100%',
-    paddingVertical: 8,
-    paddingHorizontal: 14,
-    borderRadius: 10,
-    alignItems: 'center',
-  },
+  checkInBadge: { width: '100%', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 10, alignItems: 'center' },
   checkInText: { fontSize: 13, fontWeight: '600' },
 
   divider: { width: '100%', height: 0.5, backgroundColor: 'rgba(0,0,0,0.1)', marginVertical: 4 },
@@ -375,13 +330,8 @@ const styles = StyleSheet.create({
   errorSub: { fontSize: 13, opacity: 0.5, textAlign: 'center' },
 
   scanAgainBtn: {
-    marginTop: 8,
-    backgroundColor: '#0BCD4C',
-    paddingHorizontal: 28,
-    paddingVertical: 12,
-    borderRadius: 12,
-    width: '100%',
-    alignItems: 'center',
+    marginTop: 8, backgroundColor: '#0BCD4C', paddingHorizontal: 28,
+    paddingVertical: 12, borderRadius: 12, width: '100%', alignItems: 'center',
   },
   scanAgainText: { color: '#fff', fontWeight: '600', fontSize: 15 },
 });

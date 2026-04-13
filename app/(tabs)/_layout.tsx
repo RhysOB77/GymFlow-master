@@ -109,7 +109,7 @@ export default function TabsLayout() {
         name="qr-scan"
         options={{
           title: 'QR Scan',
-          href: role && ['admin', 'trainer', 'staff'].includes(role.toLowerCase())
+          href: role && ['admin', 'staff'].includes(role.toLowerCase())
             ? undefined
             : null,
           tabBarIcon: ({ color, focused }) => (
