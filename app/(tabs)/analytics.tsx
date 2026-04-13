@@ -6,10 +6,15 @@ import { ActivityIndicator, RefreshControl, ScrollView, StyleSheet, View } from 
 
 const GREEN = '#0BCD4C';
 const GREEN_DIM = 'rgba(11,205,76,0.12)';
+const DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+
+const BAR_TRACK_HEIGHT = 100;
 
 type DayBar = { day: string; count: number };
 type HourBar = { hour: string; count: number };
 type TopMember = { name: string; count: number };
+type WeekdayBar = { day: string; count: number };
+type GrowthBar = { month: string; count: number };
 type MemberStats = {
   active: number;
   inactive: number;
@@ -28,8 +33,14 @@ export default function AnalyticsScreen() {
   const [totalLastMonth, setTotalLastMonth] = useState(0);
   const [totalAllTime, setTotalAllTime] = useState(0);
   const [uniqueThisMonth, setUniqueThisMonth] = useState(0);
+  const [avgVisitsPerMember, setAvgVisitsPerMember] = useState(0);
+  const [retentionRate, setRetentionRate] = useState<number | null>(null);
+  const [newMembersThisMonth, setNewMembersThisMonth] = useState(0);
+  const [newMembersLastMonth, setNewMembersLastMonth] = useState(0);
   const [dailyBars, setDailyBars] = useState<DayBar[]>([]);
   const [hourBars, setHourBars] = useState<HourBar[]>([]);
+  const [weekdayBars, setWeekdayBars] = useState<WeekdayBar[]>([]);
+  const [growthBars, setGrowthBars] = useState<GrowthBar[]>([]);
   const [topMembers, setTopMembers] = useState<TopMember[]>([]);
   const [memberStats, setMemberStats] = useState<MemberStats>({
     active: 0, inactive: 0, members: 0, trainers: 0, admins: 0, staff: 0,
@@ -39,10 +50,8 @@ export default function AnalyticsScreen() {
     const init = async () => {
       const { data: { user } } = await supabase.auth.getUser();
       if (!user) { setLoading(false); return; }
-
       const { data: profile } = await supabase
         .from('profiles').select('role').eq('id', user.id).single();
-
       if (profile?.role !== 'admin') { setLoading(false); return; }
       setAllowed(true);
       await fetchAnalytics();
@@ -57,28 +66,56 @@ export default function AnalyticsScreen() {
     const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString();
     const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59).toISOString();
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
+    const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1).toISOString();
 
+    // All time
     const { count: allTime } = await supabase
       .from('attendance').select('*', { count: 'exact', head: true });
     setTotalAllTime(allTime ?? 0);
 
+    // This month
     const { count: thisMonth } = await supabase
       .from('attendance').select('*', { count: 'exact', head: true })
       .gte('checked_in_at', startOfMonth);
     setTotalThisMonth(thisMonth ?? 0);
 
+    // Last month
     const { count: lastMonth } = await supabase
       .from('attendance').select('*', { count: 'exact', head: true })
       .gte('checked_in_at', startOfLastMonth)
       .lte('checked_in_at', endOfLastMonth);
     setTotalLastMonth(lastMonth ?? 0);
 
+    // Unique this month + avg visits
     const { data: uniqueData } = await supabase
       .from('attendance').select('user_id')
       .gte('checked_in_at', startOfMonth);
-    const unique = new Set(uniqueData?.map(r => r.user_id)).size;
-    setUniqueThisMonth(unique);
+    const uniqueSet = new Set(uniqueData?.map(r => r.user_id));
+    setUniqueThisMonth(uniqueSet.size);
+    setAvgVisitsPerMember(
+      uniqueSet.size > 0 ? Math.round((uniqueData?.length ?? 0) / uniqueSet.size * 10) / 10 : 0
+    );
 
+    // Retention rate — members who visited last month AND this month
+    const { data: lastMonthVisitors } = await supabase
+      .from('attendance').select('user_id')
+      .gte('checked_in_at', startOfLastMonth)
+      .lte('checked_in_at', endOfLastMonth);
+    const lastMonthSet = new Set(lastMonthVisitors?.map(r => r.user_id));
+
+    const { data: thisMonthVisitors } = await supabase
+      .from('attendance').select('user_id')
+      .gte('checked_in_at', startOfMonth);
+    const thisMonthSet = new Set(thisMonthVisitors?.map(r => r.user_id));
+
+    if (lastMonthSet.size > 0) {
+      const retained = [...lastMonthSet].filter(id => thisMonthSet.has(id)).length;
+      setRetentionRate(Math.round((retained / lastMonthSet.size) * 100));
+    } else {
+      setRetentionRate(null);
+    }
+
+    // Daily bars
     const { data: dailyData } = await supabase
       .from('attendance').select('checked_in_at')
       .gte('checked_in_at', thirtyDaysAgo)
@@ -90,9 +127,9 @@ export default function AnalyticsScreen() {
       const key = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
       dayCounts[key] = (dayCounts[key] ?? 0) + 1;
     });
-    const last14 = Object.entries(dayCounts).slice(-14).map(([day, count]) => ({ day, count }));
-    setDailyBars(last14);
+    setDailyBars(Object.entries(dayCounts).slice(-14).map(([day, count]) => ({ day, count })));
 
+    // Busiest hours
     const { data: hourData } = await supabase
       .from('attendance').select('checked_in_at')
       .gte('checked_in_at', thirtyDaysAgo);
@@ -102,31 +139,59 @@ export default function AnalyticsScreen() {
       const h = new Date(r.checked_in_at).getHours();
       hourCounts[h] = (hourCounts[h] ?? 0) + 1;
     });
-    const hours: HourBar[] = Array.from({ length: 24 }, (_, i) => ({
+    setHourBars(Array.from({ length: 24 }, (_, i) => ({
       hour: `${i.toString().padStart(2, '0')}:00`,
       count: hourCounts[i] ?? 0,
-    })).filter(h => h.count > 0);
-    setHourBars(hours);
+    })).filter(h => h.count > 0));
 
+    // Busiest day of week
+    const weekdayCounts: Record<number, number> = {};
+    dailyData?.forEach(r => {
+      const d = new Date(r.checked_in_at).getDay();
+      weekdayCounts[d] = (weekdayCounts[d] ?? 0) + 1;
+    });
+    setWeekdayBars(DAYS.map((day, i) => ({ day, count: weekdayCounts[i] ?? 0 })));
+
+    // Top members — fetch attendance then join profiles manually
     const { data: memberData } = await supabase
-      .from('attendance').select('user_id, profiles(first_name, last_name)')
+      .from('attendance')
+      .select('user_id')
       .gte('checked_in_at', startOfMonth);
 
-    const memberCounts: Record<string, { name: string; count: number }> = {};
+    const memberCounts: Record<string, number> = {};
     memberData?.forEach((r: any) => {
-      const id = r.user_id;
-      const name = [r.profiles?.first_name, r.profiles?.last_name].filter(Boolean).join(' ') || 'Unknown';
-      if (!memberCounts[id]) memberCounts[id] = { name, count: 0 };
-      memberCounts[id].count += 1;
+      memberCounts[r.user_id] = (memberCounts[r.user_id] ?? 0) + 1;
     });
-    const top = Object.values(memberCounts)
-      .sort((a, b) => b.count - a.count)
-      .slice(0, 5);
-    setTopMembers(top);
 
-    // Member stats from profiles
+    const topUserIds = Object.entries(memberCounts)
+      .sort((a, b) => b[1] - a[1])
+      .slice(0, 5)
+      .map(([id]) => id);
+
+    if (topUserIds.length > 0) {
+      const { data: profilesForTop } = await supabase
+        .from('profiles')
+        .select('id, first_name, last_name')
+        .in('id', topUserIds);
+
+      const profileMap: Record<string, string> = {};
+      profilesForTop?.forEach((p: any) => {
+        profileMap[p.id] = [p.first_name, p.last_name].filter(Boolean).join(' ') || 'Unknown';
+      });
+
+      setTopMembers(
+        topUserIds.map(id => ({
+          name: profileMap[id] ?? 'Unknown',
+          count: memberCounts[id],
+        }))
+      );
+    } else {
+      setTopMembers([]);
+    }
+
+    // Member breakdown
     const { data: profilesData } = await supabase
-      .from('profiles').select('role, status');
+      .from('profiles').select('role, status, created_at');
 
     if (profilesData) {
       const stats: MemberStats = { active: 0, inactive: 0, members: 0, trainers: 0, admins: 0, staff: 0 };
@@ -139,6 +204,26 @@ export default function AnalyticsScreen() {
         else if (p.role === 'staff') stats.staff++;
       });
       setMemberStats(stats);
+
+      // New members this month vs last
+      const newThis = profilesData.filter(p => p.created_at >= startOfMonth).length;
+      const newLast = profilesData.filter(p => p.created_at >= startOfLastMonth && p.created_at <= endOfLastMonth).length;
+      setNewMembersThisMonth(newThis);
+      setNewMembersLastMonth(newLast);
+
+      // Member growth last 6 months
+      const growthCounts: Record<string, number> = {};
+      for (let i = 5; i >= 0; i--) {
+        const d = new Date(now.getFullYear(), now.getMonth() - i, 1);
+        const key = d.toLocaleDateString('en-GB', { month: 'short', year: '2-digit' });
+        growthCounts[key] = 0;
+      }
+      profilesData.forEach((p: any) => {
+        const d = new Date(p.created_at);
+        const key = d.toLocaleDateString('en-GB', { month: 'short', year: '2-digit' });
+        if (key in growthCounts) growthCounts[key]++;
+      });
+      setGrowthBars(Object.entries(growthCounts).map(([month, count]) => ({ month, count })));
     }
   };
 
@@ -168,10 +253,13 @@ export default function AnalyticsScreen() {
   const monthDiff = totalThisMonth - totalLastMonth;
   const monthDiffText = monthDiff === 0 ? 'Same as last month' : monthDiff > 0 ? `+${monthDiff} vs last month` : `${monthDiff} vs last month`;
   const monthDiffColor = monthDiff >= 0 ? GREEN : '#dc3232';
+  const newMemberDiff = newMembersThisMonth - newMembersLastMonth;
 
   const maxDaily = Math.max(...dailyBars.map(d => d.count), 1);
   const maxHour = Math.max(...hourBars.map(h => h.count), 1);
   const maxMember = Math.max(...topMembers.map(m => m.count), 1);
+  const maxWeekday = Math.max(...weekdayBars.map(w => w.count), 1);
+  const maxGrowth = Math.max(...growthBars.map(g => g.count), 1);
 
   return (
     <ThemedView style={styles.container}>
@@ -179,12 +267,7 @@ export default function AnalyticsScreen() {
         contentContainerStyle={styles.scroll}
         showsVerticalScrollIndicator={false}
         refreshControl={
-          <RefreshControl
-            refreshing={refreshing}
-            onRefresh={onRefresh}
-            tintColor={GREEN}
-            colors={[GREEN]}
-          />
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={GREEN} colors={[GREEN]} />
         }
       >
         <ThemedText style={styles.pageTitle}>Analytics</ThemedText>
@@ -204,15 +287,39 @@ export default function AnalyticsScreen() {
           </View>
         </View>
 
-        <View style={styles.statCardWide}>
-          <ThemedText style={styles.statLabel}>All time check-ins</ThemedText>
-          <ThemedText style={[styles.statValue, { fontSize: 24 }]}>{totalAllTime}</ThemedText>
+        <View style={styles.cardRow}>
+          <View style={styles.statCard}>
+            <ThemedText style={styles.statLabel}>All time</ThemedText>
+            <ThemedText style={styles.statValue}>{totalAllTime}</ThemedText>
+            <ThemedText style={styles.statDiff}>check-ins</ThemedText>
+          </View>
+          <View style={styles.statCard}>
+            <ThemedText style={styles.statLabel}>Avg visits</ThemedText>
+            <ThemedText style={styles.statValue}>{avgVisitsPerMember}</ThemedText>
+            <ThemedText style={styles.statDiff}>per member / month</ThemedText>
+          </View>
+        </View>
+
+        <View style={styles.cardRow}>
+          <View style={styles.statCard}>
+            <ThemedText style={styles.statLabel}>New members</ThemedText>
+            <ThemedText style={styles.statValue}>{newMembersThisMonth}</ThemedText>
+            <ThemedText style={[styles.statDiff, { color: newMemberDiff >= 0 ? GREEN : '#dc3232' }]}>
+              {newMemberDiff === 0 ? 'Same as last month' : newMemberDiff > 0 ? `+${newMemberDiff} vs last month` : `${newMemberDiff} vs last month`}
+            </ThemedText>
+          </View>
+          <View style={styles.statCard}>
+            <ThemedText style={styles.statLabel}>Retention</ThemedText>
+            <ThemedText style={[styles.statValue, { color: retentionRate !== null && retentionRate >= 70 ? GREEN : retentionRate !== null && retentionRate >= 40 ? '#f0a500' : '#dc3232' }]}>
+              {retentionRate !== null ? `${retentionRate}%` : '—'}
+            </ThemedText>
+            <ThemedText style={styles.statDiff}>last → this month</ThemedText>
+          </View>
         </View>
 
         {/* Member breakdown */}
         <View style={styles.section}>
           <ThemedText style={styles.sectionTitle}>Member breakdown</ThemedText>
-
           <View style={styles.cardRow}>
             <View style={[styles.breakdownCard, { borderColor: GREEN }]}>
               <ThemedText style={[styles.breakdownValue, { color: GREEN }]}>{memberStats.active}</ThemedText>
@@ -252,6 +359,23 @@ export default function AnalyticsScreen() {
           </View>
         </View>
 
+        {/* Member growth */}
+        {growthBars.length > 0 && (
+          <View style={styles.section}>
+            <ThemedText style={styles.sectionTitle}>New members (last 6 months)</ThemedText>
+            <View style={styles.barChart}>
+              {growthBars.map((g, i) => (
+                <View key={i} style={styles.barCol}>
+                  <View style={styles.barTrack}>
+                    <View style={[styles.bar, { height: Math.max((g.count / maxGrowth) * BAR_TRACK_HEIGHT, g.count > 0 ? 4 : 0) }]} />
+                  </View>
+                  <ThemedText style={styles.barLabel}>{g.month.split(' ')[0]}</ThemedText>
+                </View>
+              ))}
+            </View>
+          </View>
+        )}
+
         {/* Daily chart */}
         {dailyBars.length > 0 && (
           <View style={styles.section}>
@@ -260,7 +384,7 @@ export default function AnalyticsScreen() {
               {dailyBars.map((d, i) => (
                 <View key={i} style={styles.barCol}>
                   <View style={styles.barTrack}>
-                    <View style={[styles.bar, { height: `${Math.max((d.count / maxDaily) * 100, 4)}%` }]} />
+                    <View style={[styles.bar, { height: Math.max((d.count / maxDaily) * BAR_TRACK_HEIGHT, 4) }]} />
                   </View>
                   <ThemedText style={styles.barLabel}>{d.day.split(' ')[0]}</ThemedText>
                 </View>
@@ -268,6 +392,21 @@ export default function AnalyticsScreen() {
             </View>
           </View>
         )}
+
+        {/* Busiest day of week */}
+        <View style={styles.section}>
+          <ThemedText style={styles.sectionTitle}>Busiest day of week (last 30 days)</ThemedText>
+          <View style={styles.barChart}>
+            {weekdayBars.map((w, i) => (
+              <View key={i} style={styles.barCol}>
+                <View style={styles.barTrack}>
+                  <View style={[styles.bar, { height: Math.max((w.count / maxWeekday) * BAR_TRACK_HEIGHT, w.count > 0 ? 4 : 0) }]} />
+                </View>
+                <ThemedText style={styles.barLabel}>{w.day}</ThemedText>
+              </View>
+            ))}
+          </View>
+        </View>
 
         {/* Busiest hours */}
         {hourBars.length > 0 && (
@@ -318,8 +457,8 @@ export default function AnalyticsScreen() {
 }
 
 const styles = StyleSheet.create({
-  container: { flex: 1 },
-  scroll: { paddingTop: 64, paddingBottom: 48, paddingHorizontal: 20, gap: 16 },
+  container: { flex: 1, alignItems: 'center' },
+  scroll: { paddingTop: 64, paddingBottom: 48, paddingHorizontal: 20, gap: 16, maxWidth: 360 },
   centred: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
   accessTitle: { fontSize: 20, fontWeight: '700', marginBottom: 8 },
   accessSub: { fontSize: 14, opacity: 0.5 },
@@ -337,41 +476,31 @@ const styles = StyleSheet.create({
   sectionTitle: { fontSize: 14, fontWeight: '700', opacity: 0.7 },
 
   breakdownCard: {
-    flex: 1,
-    borderRadius: 12,
-    borderWidth: 1.5,
-    padding: 14,
-    alignItems: 'center',
-    gap: 2,
-    backgroundColor: 'rgba(0,0,0,0.02)',
+    flex: 1, borderRadius: 12, borderWidth: 1.5, padding: 14,
+    alignItems: 'center', gap: 2, backgroundColor: 'rgba(0,0,0,0.02)',
   },
   breakdownValue: { fontSize: 28, fontWeight: '800', letterSpacing: -1 },
   breakdownLabel: { fontSize: 12, opacity: 0.5, fontWeight: '600' },
 
   roleRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   rolePill: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 6,
-    backgroundColor: GREEN_DIM,
-    borderRadius: 10,
-    paddingHorizontal: 12,
-    paddingVertical: 8,
+    flexDirection: 'row', alignItems: 'center', gap: 6,
+    backgroundColor: GREEN_DIM, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8,
   },
   rolePillValue: { fontSize: 15, fontWeight: '800', color: GREEN },
   rolePillLabel: { fontSize: 12, fontWeight: '600', opacity: 0.6 },
 
   barChart: { flexDirection: 'row', alignItems: 'flex-end', height: 120, gap: 4 },
-  barCol: { flex: 1, alignItems: 'center', gap: 4, height: '100%', justifyContent: 'flex-end' },
-  barTrack: { width: '100%', height: 100, justifyContent: 'flex-end' },
-  bar: { width: '100%', backgroundColor: GREEN, borderRadius: 4, minHeight: 4 },
+  barCol: { flex: 1, alignItems: 'center', gap: 4, justifyContent: 'flex-end' },
+  barTrack: { width: '100%', height: BAR_TRACK_HEIGHT, justifyContent: 'flex-end' },
+  bar: { width: '100%', backgroundColor: GREEN, borderRadius: 4 },
   barLabel: { fontSize: 9, opacity: 0.4, textAlign: 'center' },
 
   hourList: { gap: 8 },
   hourRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
   hourLabel: { fontSize: 13, fontWeight: '600', width: 48, opacity: 0.7 },
   hourTrack: { flex: 1, height: 8, backgroundColor: 'rgba(0,0,0,0.06)', borderRadius: 4, overflow: 'hidden' },
-  hourBar: { height: '100%', backgroundColor: GREEN, borderRadius: 4 },
+  hourBar: { height: 8, backgroundColor: GREEN, borderRadius: 4 },
   hourCount: { fontSize: 12, opacity: 0.5, width: 28, textAlign: 'right' },
 
   memberRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -379,7 +508,7 @@ const styles = StyleSheet.create({
   memberRankText: { fontSize: 11, fontWeight: '700', color: GREEN },
   memberName: { fontSize: 13, fontWeight: '600', flex: 1 },
   memberBarTrack: { width: 80, height: 8, backgroundColor: 'rgba(0,0,0,0.06)', borderRadius: 4, overflow: 'hidden', flexShrink: 0 },
-  memberBar: { height: '100%', backgroundColor: GREEN, borderRadius: 4 },
+  memberBar: { height: 8, backgroundColor: GREEN, borderRadius: 4 },
   memberCount: { fontSize: 12, fontWeight: '600', color: GREEN, width: 28, textAlign: 'right', flexShrink: 0 },
 
   empty: { alignItems: 'center', paddingVertical: 40 },
