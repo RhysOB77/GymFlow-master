@@ -10,6 +10,7 @@ const GREEN = '#0BCD4C';
 
 export default function Index() {
   const [userId, setUserId] = useState<string | null>(null);
+  const [name, setUserName] = useState<string | null>(null);
   const [role, setRole] = useState<string | null>(null);
   const [activity, setActivity] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -19,9 +20,10 @@ export default function Index() {
   const loadUser = async (uid: string) => {
     const { data: profile } = await supabase
       .from('profiles')
-      .select('role, status')
+      .select('role, status, first_name')
       .eq('id', uid)
       .maybeSingle();
+    setUserName(profile?.first_name ?? null);
     setRole(profile?.role ?? null);
     setActivity(profile?.status ?? null);
     setLoading(false);
@@ -36,6 +38,7 @@ export default function Index() {
             setUserId(session.user.id);
             await loadUser(session.user.id);
           } else {
+            setUserName(null);
             setUserId(null);
             setRole(null);
             setActivity(null);
@@ -43,6 +46,7 @@ export default function Index() {
           }
         }
         if (event === 'SIGNED_OUT') {
+          setUserName(null);
           setUserId(null);
           setRole(null);
           setActivity(null);
@@ -66,7 +70,7 @@ export default function Index() {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
         <View style={styles.header}>
           <ThemedText style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
-            GymFlow
+            Welcome, {name}
           </ThemedText>
           <ThemedText style={styles.subtitle}>Your membership card</ThemedText>
           {roleLabel && (

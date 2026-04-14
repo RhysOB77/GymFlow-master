@@ -362,7 +362,13 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     width: '100%',
   },
-  eventsSection: { gap: 12, paddingHorizontal: 16 },
+  eventsSection: { 
+    gap: 12, 
+    paddingHorizontal: 16, 
+    maxWidth: 400, 
+    width: '100%',
+    alignSelf: 'center',
+  },
   dateRow: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -394,7 +400,7 @@ const styles = StyleSheet.create({
     backgroundColor: '#0BCD4C',
     marginTop: 5,
   },
-  eventContent: { flex: 1, gap: 4 },
+  eventContent: { flex: 1, gap: 4, maxWidth: 400, width: '100%', },
   eventTitle: { fontSize: 15, fontWeight: '600' },
   eventTime: { fontSize: 13, opacity: 0.6 },
   eventDesc: { fontSize: 14, opacity: 0.75, lineHeight: 20 },
@@ -419,7 +425,9 @@ const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.4)',
-    justifyContent: 'flex-end',
+    justifyContent: 'center',
+    alignItems: 'center',
+    maxWidth: 400,
   },
   modalCard: {
     backgroundColor: '#fff',
@@ -427,6 +435,7 @@ const styles = StyleSheet.create({
     borderTopRightRadius: 20,
     padding: 24,
     gap: 8,
+    maxWidth: 400,
   },
   modalTitle: { fontSize: 18, color: '#000000', fontWeight: '600', marginBottom: 8 },
   fieldLabel: { fontSize: 13, color: '#000000', marginTop: 4 },

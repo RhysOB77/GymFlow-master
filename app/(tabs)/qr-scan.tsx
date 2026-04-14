@@ -2,6 +2,7 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { supabase } from '@/supabaseClient';
 import { CameraView, useCameraPermissions } from 'expo-camera';
+import { router } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -57,7 +58,7 @@ export default function ScannerScreen() {
   };
 
   const handleScan = async (data: string) => {
-    if (scanLock.current) return;
+    if (scanLock.current) return; // prevent multiple scan's
     scanLock.current = true;
 
     setProfile(null);
@@ -217,6 +218,10 @@ export default function ScannerScreen() {
                   </ThemedText>
                 </View>
 
+                <Pressable style={styles.editBtn} onPress={() => router.push({ pathname: '/editModal', params: { id: profile?.id } })}>
+                  <ThemedText style={styles.edit}>Edit User</ThemedText>
+                </Pressable>
+
                 <View style={styles.divider} />
 
                 <View style={styles.infoRow}>
@@ -311,6 +316,8 @@ const styles = StyleSheet.create({
   activity: { width: 64, height: 64, borderRadius: 32, justifyContent: 'center', alignItems: 'center', marginBottom: 4 },
   activityText: { fontSize: 16, fontWeight: '700', color: '#000', textAlign: 'center' },
   userName: { fontSize: 20, fontWeight: '700', color: '#000', textAlign: 'center' },
+  edit: { width: '100%', fontSize: 20, fontWeight: '700', color: '#000', textAlign: 'left' },
+  editBtn: { width: '100%', alignItems: 'flex-end'},
 
   roleBadge: { paddingHorizontal: 14, paddingVertical: 4, borderRadius: 20, marginTop: 2 },
   roleBadgeText: { fontSize: 13, fontWeight: '600' },
