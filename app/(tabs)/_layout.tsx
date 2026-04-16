@@ -127,6 +127,18 @@ export default function TabsLayout() {
           ),
         }}
       />
+      <Tabs.Screen
+        name="editModal"
+        options={{
+          title: 'Edit Member',
+          href: role && ['admin', 'staff'].includes(role.toLowerCase())
+            ? undefined
+            : null,
+          tabBarIcon: ({ color, focused }) => (
+            <Ionicons name={focused ? 'person' : 'person-outline'} size={22} color={color} />
+          ),
+        }}
+      />
     </Tabs>
   );
 }

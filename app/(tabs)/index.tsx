@@ -3,7 +3,15 @@ import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { supabase } from '@/supabaseClient';
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Dimensions, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import {
+  ActivityIndicator,
+  Dimensions,
+  Pressable,
+  RefreshControl,
+  ScrollView,
+  StyleSheet,
+  View
+} from 'react-native';
 import QRCode from 'react-native-qrcode-svg';
 
 const GREEN = '#0BCD4C';
@@ -17,6 +25,8 @@ export default function Index() {
 
   const qrSize = Math.min(Dimensions.get('window').width - 120, 260);
 
+  const [refreshKey, setRefreshKey] = useState(0);
+
   const loadUser = async (uid: string) => {
     const { data: profile } = await supabase
       .from('profiles')
@@ -26,10 +36,12 @@ export default function Index() {
     setUserName(profile?.first_name ?? null);
     setRole(profile?.role ?? null);
     setActivity(profile?.status ?? null);
+    setRefreshKey(k => k + 1); // bump on every load
     setLoading(false);
   };
 
   useEffect(() => {
+    console.log('AttendanceCalendar useEffect fired', { userId, refreshKey });
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
         if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN') {
@@ -65,9 +77,23 @@ export default function Index() {
 
   const roleLabel = role ? role.charAt(0).toUpperCase() + role.slice(1) : null;
 
+  const [refreshing, setRefreshing] = useState(false); // pull down refresh controll
+  const onRefresh = async () => {
+  if (!userId) return;
+    setRefreshing(true);
+    await loadUser(userId);
+    setRefreshing(false);
+  };
+
   return (
     <ThemedView style={styles.container}>
-      <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
+      <ScrollView 
+        contentContainerStyle={styles.scroll} 
+        showsVerticalScrollIndicator={false} 
+        refreshControl={
+          <RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={GREEN} />
+        }
+      >
         <View style={styles.header}>
           <ThemedText style={styles.title} numberOfLines={1} adjustsFontSizeToFit>
             Welcome, {name}
@@ -112,7 +138,7 @@ export default function Index() {
           <ThemedText style={styles.refreshBtnText}>Refresh QR</ThemedText>
         </Pressable>
 
-        {userId && <AttendanceCalendar userId={userId} />}
+        {userId && <AttendanceCalendar userId={userId} key={refreshKey} refreshKey={refreshKey} />}
       </ScrollView>
     </ThemedView>
   );

@@ -8,9 +8,10 @@ const GREEN_DIM = 'rgba(11,205,76,0.12)';
 
 type Props = {
   userId: string;
+  refreshKey?: number; // 👈 add this
 };
 
-export default function AttendanceCalendar({ userId }: Props) {
+export default function AttendanceCalendar({ userId, refreshKey }: Props) { // 👈 destructure it
   const [attendedDays, setAttendedDays] = useState<Set<string>>(new Set());
   const [loading, setLoading] = useState(true);
   const [totalVisits, setTotalVisits] = useState(0);
@@ -19,7 +20,8 @@ export default function AttendanceCalendar({ userId }: Props) {
   useEffect(() => {
     if (!userId) return;
 
-    const fetch = async () => {
+    const loadAttendance = async () => {
+      await supabase.auth.refreshSession();
       setLoading(true);
       setAttendedDays(new Set());
       setTotalVisits(0);
@@ -32,6 +34,7 @@ export default function AttendanceCalendar({ userId }: Props) {
         .eq('user_id', userId)
         .gte('checked_in_at', thirtyDaysAgo);
 
+      console.log('loadAttendance fired, refreshKey:', refreshKey, 'rows:', data?.length);
       const days = new Set<string>();
       data?.forEach(r => {
         const d = new Date(r.checked_in_at);
@@ -61,8 +64,8 @@ export default function AttendanceCalendar({ userId }: Props) {
       setLoading(false);
     };
 
-    fetch();
-  }, [userId]);
+    loadAttendance();
+  }, [userId, refreshKey]);
 
   // Build 30-day calendar grid aligned to weekday columns (Sun–Sat)
   const buildCalendarDays = () => {

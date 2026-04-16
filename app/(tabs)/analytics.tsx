@@ -479,8 +479,8 @@ const styles = StyleSheet.create({
     flex: 1, borderRadius: 12, borderWidth: 1.5, padding: 14,
     alignItems: 'center', gap: 2, backgroundColor: 'rgba(0,0,0,0.02)',
   },
-  breakdownValue: { fontSize: 28, fontWeight: '800', letterSpacing: -1 },
-  breakdownLabel: { fontSize: 12, opacity: 0.5, fontWeight: '600' },
+  breakdownValue: { fontSize: 28, fontWeight: '800', letterSpacing: -1,paddingTop: 10 },
+  breakdownLabel: { fontSize: 12, opacity: 0.5, fontWeight: '600', },
 
   roleRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   rolePill: {

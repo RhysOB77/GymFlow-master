@@ -17,6 +17,8 @@ import {
 } from 'react-native';
 import { Calendar } from 'react-native-calendars';
 
+const GREEN = '#0BCD4C';
+
 type CalendarEvent = {
   id: string;
   title: string;
@@ -70,7 +72,7 @@ export default function CalendarScreen() {
     if (!error && data) {
       const marks: Record<string, any> = {};
       data.forEach((event: CalendarEvent) => {
-        marks[event.date] = { marked: true, dotColor: '#0BCD4C' };
+        marks[event.date] = { marked: true, dotColor: GREEN };
       });
       setMarkedDates(marks);
     }
@@ -97,7 +99,7 @@ export default function CalendarScreen() {
       Object.keys(prev).forEach(key => {
         updated[key] = { ...prev[key], selected: false };
       });
-      updated[date] = { ...updated[date], selected: true, selectedColor: '#0BCD4C' };
+      updated[date] = { ...updated[date], selected: true, selectedColor: GREEN };
       return updated;
     });
     fetchEventsForDate(date);
@@ -217,10 +219,10 @@ export default function CalendarScreen() {
           onDayPress={handleDayPress}
           markedDates={markedDates}
           theme={{
-            todayTextColor: '#0BCD4C',
-            selectedDayBackgroundColor: '#0BCD4C',
-            arrowColor: '#0BCD4C',
-            dotColor: '#0BCD4C',
+            todayTextColor: GREEN,
+            selectedDayBackgroundColor: GREEN,
+            arrowColor: GREEN,
+            dotColor: GREEN,
           }}
           style={styles.calendar}
         />
@@ -377,7 +379,7 @@ const styles = StyleSheet.create({
   },
   dateHeading: { fontSize: 16, fontWeight: '600', flex: 1 },
   addBtn: {
-    backgroundColor: '#0BCD4C',
+    backgroundColor: GREEN,
     paddingHorizontal: 14,
     paddingVertical: 6,
     borderRadius: 8,
@@ -397,7 +399,7 @@ const styles = StyleSheet.create({
     width: 10,
     height: 10,
     borderRadius: 5,
-    backgroundColor: '#0BCD4C',
+    backgroundColor: GREEN,
     marginTop: 5,
   },
   eventContent: { flex: 1, gap: 4, maxWidth: 400, width: '100%', },
@@ -425,16 +427,22 @@ const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0,0,0,0.4)',
-    justifyContent: 'center',
+    justifyContent: 'flex-end',
     alignItems: 'center',
-    maxWidth: 400,
+    width: '100%',
+    maxWidth: 500,
+    marginLeft: 'auto',
+    marginRight: 'auto',
   },
   modalCard: {
+    marginLeft: 'auto',
+    marginRight: 'auto',
     backgroundColor: '#fff',
     borderTopLeftRadius: 20,
     borderTopRightRadius: 20,
     padding: 24,
     gap: 8,
+    width: '100%',
     maxWidth: 400,
   },
   modalTitle: { fontSize: 18, color: '#000000', fontWeight: '600', marginBottom: 8 },
@@ -456,6 +464,6 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   cancelBtn: { borderWidth: 1, borderColor: 'rgba(0,0,0,0.15)' },
-  saveBtn: { backgroundColor: '#0BCD4C' },
+  saveBtn: { backgroundColor: GREEN },
   saveBtnText: { color: '#fff', fontWeight: '600' },
 });
