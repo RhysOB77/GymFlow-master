@@ -1,3 +1,4 @@
+import { DeleteAccountButton } from '@/components/DeleteAccountButton';
 import { LogoutButton } from '@/components/LogoutButton';
 import { EmailSection } from '@/components/settings/EmailSection';
 import { PasswordSection } from '@/components/settings/PasswordSection';
@@ -17,6 +18,7 @@ export default function Settings() {
         <View style={styles.section}>
           <ThemedText style={styles.sectionTitle}>Account</ThemedText>
           <LogoutButton />
+          <DeleteAccountButton />
         </View>
       </ScrollView>
     </ThemedView>
