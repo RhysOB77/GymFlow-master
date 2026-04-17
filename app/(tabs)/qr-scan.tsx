@@ -57,8 +57,16 @@ export default function ScannerScreen() {
     Animated.spring(fadeAnim, { toValue: 1, useNativeDriver: true, tension: 60, friction: 8 }).start();
   };
 
+  const validateTimestamp = (qrTime: number): boolean => {
+    const now = Math.floor(Date.now() / 1000); // Unix time in seconds
+    const currentRounded = Math.floor(now / 100) * 100; // Round to nearest 100 seconds
+    
+    // Only accept if the QR timestamp matches current 100-second bucket exactly
+    return qrTime === currentRounded;
+  };
+
   const handleScan = async (data: string) => {
-    if (scanLock.current) return; // prevent multiple scan's
+    if (scanLock.current || profile || scanError) return; // Prevent scanning if locked, or result is showing
     scanLock.current = true;
 
     setProfile(null);
@@ -67,10 +75,30 @@ export default function ScannerScreen() {
     setLookingUp(true);
     fadeAnim.setValue(0);
 
+    // Parse QR code: format is "userId|timestamp"
+    const parts = data.split('|');
+    if (parts.length !== 2) {
+      setScanError('Invalid QR code format.');
+      setLookingUp(false);
+      showCard();
+      return;
+    }
+
+    const userId = parts[0];
+    const qrTimestamp = parseInt(parts[1], 10);
+
+    // Validate timestamp - MUST match exactly
+    if (!validateTimestamp(qrTimestamp)) {
+      setScanError('QR code has expired. Please ask the member to refresh their code.');
+      setLookingUp(false);
+      showCard();
+      return;
+    }
+
     const { data: profileData, error } = await supabase
       .from('profiles')
       .select('*')
-      .eq('id', data)
+      .eq('id', userId)
       .single();
 
     if (error || !profileData) {
@@ -183,7 +211,7 @@ export default function ScannerScreen() {
             {scanError ? (
               <>
                 <View style={styles.errorIcon}><ThemedText style={styles.errorIconText}>!</ThemedText></View>
-                <ThemedText style={styles.errorTitle}>Unknown QR Code</ThemedText>
+                <ThemedText style={styles.errorTitle}>QR Code Error</ThemedText>
                 <ThemedText style={styles.errorSub}>{scanError}</ThemedText>
               </>
             ) : profile ? (
@@ -334,7 +362,7 @@ const styles = StyleSheet.create({
   errorIcon: { width: 52, height: 52, borderRadius: 26, backgroundColor: 'rgba(220,50,50,0.1)', justifyContent: 'center', alignItems: 'center' },
   errorIconText: { fontSize: 24, color: '#dc3232', fontWeight: '700' },
   errorTitle: { fontSize: 17, fontWeight: '700', color: '#dc3232' },
-  errorSub: { fontSize: 13, opacity: 0.5, textAlign: 'center' },
+  errorSub: { fontSize: 13, opacity: 0.5, textAlign: 'center', color: '#000' },
 
   scanAgainBtn: {
     marginTop: 8, backgroundColor: '#0BCD4C', paddingHorizontal: 28,

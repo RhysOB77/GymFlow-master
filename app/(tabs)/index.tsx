@@ -22,8 +22,15 @@ export default function Index() {
   const [role, setRole] = useState<string | null>(null);
   const [activity, setActivity] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
+  const [qrKey, setQrKey] = useState(0);
 
   const qrSize = Math.min(Dimensions.get('window').width - 120, 260);
+
+  const generateQRValue = () => {
+    const now = Math.floor(Date.now() / 1000); // Unix time in seconds
+    const roundedTime = Math.floor(now / 100) * 100; // Round to nearest 100 seconds
+    return `${userId}|${roundedTime}`;
+  };
 
   const [refreshKey, setRefreshKey] = useState(0);
 
@@ -69,10 +76,19 @@ export default function Index() {
     return () => subscription.unsubscribe();
   }, []);
 
+  // Refresh QR code every 50 seconds to ensure validity
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setQrKey(k => k + 1);
+    }, 50000); // 50 seconds
+    return () => clearInterval(interval);
+  }, []);
+
   const refresh = async () => {
     if (!userId) return;
     setLoading(true);
     await loadUser(userId);
+    setQrKey(k => k + 1); // Refresh QR code
   };
 
   const roleLabel = role ? role.charAt(0).toUpperCase() + role.slice(1) : null;
@@ -82,6 +98,7 @@ export default function Index() {
   if (!userId) return;
     setRefreshing(true);
     await loadUser(userId);
+    setQrKey(k => k + 1); // Refresh QR code
     setRefreshing(false);
   };
 
@@ -118,7 +135,13 @@ export default function Index() {
           ) : userId ? (
             <>
               <View style={styles.qrWrapper}>
-                <QRCode value={userId} size={qrSize} color="#000000" backgroundColor="#ffffff" />
+                <QRCode 
+                  key={qrKey}
+                  value={generateQRValue()} 
+                  size={qrSize} 
+                  color="#000000" 
+                  backgroundColor="#ffffff" 
+                />
               </View>
               <View style={styles.cardFooter}>
                 <View style={[styles.dot, { backgroundColor: activity === 'active' ? GREEN : 'rgba(255,0,0,0.83)' }]} />
