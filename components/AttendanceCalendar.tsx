@@ -34,7 +34,7 @@ export default function AttendanceCalendar({ userId, refreshKey }: Props) { // ð
         .eq('user_id', userId)
         .gte('checked_in_at', thirtyDaysAgo);
 
-      console.log('loadAttendance fired, refreshKey:', refreshKey, 'rows:', data?.length);
+      // console.log('loadAttendance fired, refreshKey:', refreshKey, 'rows:', data?.length);
       const days = new Set<string>();
       data?.forEach(r => {
         const d = new Date(r.checked_in_at);

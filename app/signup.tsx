@@ -63,7 +63,7 @@ export default function SignupScreen() {
     });
 
     setLoading(false);
-    console.log('signup result:', JSON.stringify({ data, error }));
+    // console.log('signup result:', JSON.stringify({ data, error }));
 
     if (error) {
       Alert.alert('Sign up failed', error.message);

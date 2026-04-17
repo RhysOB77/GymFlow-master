@@ -48,7 +48,7 @@ export default function Index() {
   };
 
   useEffect(() => {
-    console.log('AttendanceCalendar useEffect fired', { userId, refreshKey });
+    // console.log('AttendanceCalendar useEffect fired', { userId, refreshKey });
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (event, session) => {
         if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN') {
