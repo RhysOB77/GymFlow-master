@@ -14,6 +14,8 @@ import {
   View,
 } from 'react-native';
 
+const GREEN = '#0BCD4C';
+
 type UserProfile = {
   id: string;
   first_name?: string;
@@ -145,7 +147,7 @@ export default function ScannerScreen() {
   if (loading) {
     return (
       <ThemedView style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator size="large" color="#0BCD4C" />
+        <ActivityIndicator size="large" color={GREEN} />
       </ThemedView>
     );
   }
@@ -160,7 +162,7 @@ export default function ScannerScreen() {
   }
 
   const roleBadgeColor = (role?: string) => {
-    if (role === 'admin') return { bg: 'rgba(11,205,76,0.12)', text: '#0BCD4C' };
+    if (role === 'admin') return { bg: 'rgba(11,205,76,0.12)', text: GREEN };
     return { bg: 'rgba(0,0,0,0.06)', text: '#555' };
   };
 
@@ -201,7 +203,7 @@ export default function ScannerScreen() {
 
         {lookingUp && (
           <View style={styles.resultCard}>
-            <ActivityIndicator color="#0BCD4C" />
+            <ActivityIndicator color={GREEN} />
             <ThemedText style={styles.lookingUpText}>Looking up member…</ThemedText>
           </View>
         )}
@@ -217,7 +219,7 @@ export default function ScannerScreen() {
             ) : profile ? (
               <>
                 {profile.status ? (
-                  <View style={[styles.activity, { backgroundColor: profile.status === 'active' ? '#0BCD4C' : '#dc3232' }]}>
+                  <View style={[styles.activity, { backgroundColor: profile.status === 'active' ? GREEN : '#dc3232' }]}>
                     <ThemedText style={styles.activityText}>
                       {profile.status.charAt(0).toUpperCase() + profile.status.slice(1)}
                     </ThemedText>
@@ -237,7 +239,7 @@ export default function ScannerScreen() {
                 <View style={[styles.checkInBadge, {
                   backgroundColor: checkedIn ? 'rgba(11,205,76,0.1)' : 'rgba(220,50,50,0.1)'
                 }]}>
-                  <ThemedText style={[styles.checkInText, { color: checkedIn ? '#0BCD4C' : '#dc3232' }]}>
+                  <ThemedText style={[styles.checkInText, { color: checkedIn ? GREEN : '#dc3232' }]}>
                     {checkedIn
                       ? '✓ Checked in successfully'
                       : profile.status !== 'active'
@@ -325,13 +327,13 @@ const styles = StyleSheet.create({
   camera: { width: '100%', height: '100%' },
   permissionBox: { flex: 1, alignItems: 'center', justifyContent: 'center', gap: 12, padding: 20 },
   permText: { fontSize: 14, textAlign: 'center', opacity: 0.6 },
-  permBtn: { backgroundColor: '#0BCD4C', paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 },
+  permBtn: { backgroundColor: GREEN, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 },
   permBtnText: { color: '#fff', fontWeight: '600', fontSize: 14 },
 
-  cornerTL: { position: 'absolute', top: 16, left: 16, width: CORNER, height: CORNER, borderTopWidth: BORDER, borderLeftWidth: BORDER, borderColor: '#0BCD4C', borderTopLeftRadius: 4 },
-  cornerTR: { position: 'absolute', top: 16, right: 16, width: CORNER, height: CORNER, borderTopWidth: BORDER, borderRightWidth: BORDER, borderColor: '#0BCD4C', borderTopRightRadius: 4 },
-  cornerBL: { position: 'absolute', bottom: 16, left: 16, width: CORNER, height: CORNER, borderBottomWidth: BORDER, borderLeftWidth: BORDER, borderColor: '#0BCD4C', borderBottomLeftRadius: 4 },
-  cornerBR: { position: 'absolute', bottom: 16, right: 16, width: CORNER, height: CORNER, borderBottomWidth: BORDER, borderRightWidth: BORDER, borderColor: '#0BCD4C', borderBottomRightRadius: 4 },
+  cornerTL: { position: 'absolute', top: 16, left: 16, width: CORNER, height: CORNER, borderTopWidth: BORDER, borderLeftWidth: BORDER, borderColor: GREEN, borderTopLeftRadius: 4 },
+  cornerTR: { position: 'absolute', top: 16, right: 16, width: CORNER, height: CORNER, borderTopWidth: BORDER, borderRightWidth: BORDER, borderColor: GREEN, borderTopRightRadius: 4 },
+  cornerBL: { position: 'absolute', bottom: 16, left: 16, width: CORNER, height: CORNER, borderBottomWidth: BORDER, borderLeftWidth: BORDER, borderColor: GREEN, borderBottomLeftRadius: 4 },
+  cornerBR: { position: 'absolute', bottom: 16, right: 16, width: CORNER, height: CORNER, borderBottomWidth: BORDER, borderRightWidth: BORDER, borderColor: GREEN, borderBottomRightRadius: 4 },
 
   resultCard: {
     width: '100%', backgroundColor: '#fff', borderRadius: 20,
@@ -365,7 +367,7 @@ const styles = StyleSheet.create({
   errorSub: { fontSize: 13, opacity: 0.5, textAlign: 'center', color: '#000' },
 
   scanAgainBtn: {
-    marginTop: 8, backgroundColor: '#0BCD4C', paddingHorizontal: 28,
+    marginTop: 8, backgroundColor: GREEN, paddingHorizontal: 28,
     paddingVertical: 12, borderRadius: 12, width: '100%', alignItems: 'center',
   },
   scanAgainText: { color: '#fff', fontWeight: '600', fontSize: 15 },
