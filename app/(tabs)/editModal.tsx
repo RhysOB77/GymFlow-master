@@ -1,3 +1,4 @@
+import { DatePicker } from '@/components/date-picker';
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { supabase } from '@/supabaseClient';
@@ -26,6 +27,7 @@ type UserProfile = {
 };
 
 const PAGE_SIZE = 20;
+const GREEN = '#0BCD4C';
 
 export default function EditModal() {
   const { id } = useLocalSearchParams<{ id?: string }>();
@@ -45,6 +47,7 @@ export default function EditModal() {
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
   const [dob, setDob] = useState('');
+  const [dobModalVisible, setDobModalVisible] = useState(false);
   const [sex, setSex] = useState('');
   const [role, setRole] = useState('');
   const [status, setStatus] = useState('');
@@ -196,7 +199,7 @@ export default function EditModal() {
   if (roleLoading) {
     return (
       <ThemedView style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
-        <ActivityIndicator color="#0BCD4C" />
+        <ActivityIndicator color={GREEN} />
       </ThemedView>
     );
   }
@@ -261,7 +264,7 @@ export default function EditModal() {
             )}
 
             {loading ? (
-              <ActivityIndicator color="#0BCD4C" style={{ marginTop: 24 }} />
+              <ActivityIndicator color={GREEN} style={{ marginTop: 24 }} />
             ) : (
               <>
                 <View style={styles.resultsList}>
@@ -278,7 +281,7 @@ export default function EditModal() {
                           <ThemedText style={styles.resultRole}>
                             {u.role ? u.role.charAt(0).toUpperCase() + u.role.slice(1) : ''}
                           </ThemedText>
-                          <View style={[styles.statusDot, { backgroundColor: u.status === 'active' ? '#0BCD4C' : '#dc3232' }]} />
+                          <View style={[styles.statusDot, { backgroundColor: u.status === 'active' ? GREEN : '#dc3232' }]} />
                         </View>
                       </View>
                     </Pressable>
@@ -311,7 +314,7 @@ export default function EditModal() {
 
         {profile && (
           <>
-            {loading && <ActivityIndicator color="#0BCD4C" style={{ marginTop: 24 }} />}
+            {loading && <ActivityIndicator color={GREEN} style={{ marginTop: 24 }} />}
             {!loading && (
               <View style={styles.form}>
                 <ThemedText style={styles.formTitle}>{fullName || 'Unnamed User'}</ThemedText>
@@ -326,7 +329,11 @@ export default function EditModal() {
                 <TextInput style={styles.input} value={phone} onChangeText={setPhone} placeholderTextColor="#999" placeholder="Phone" keyboardType="phone-pad" />
 
                 <ThemedText style={styles.label}>Date of Birth</ThemedText>
-                <TextInput style={styles.input} value={dob} onChangeText={setDob} placeholderTextColor="#999" placeholder="YYYY-MM-DD" />
+                <Pressable style={styles.input} onPress={() => setDobModalVisible(true)}>
+                  <ThemedText style={{ fontSize: 14, color: dob ? '#000' : '#999' }}>
+                    {dob || 'Select your date of birth'}
+                  </ThemedText>
+                </Pressable>
 
                 <ThemedText style={styles.label}>Sex</ThemedText>
                 <View style={styles.optionRow}>
@@ -366,13 +373,69 @@ export default function EditModal() {
                 </View>
 
                 <ThemedText style={styles.label}>Membership Expires</ThemedText>
-                <TextInput
-                  style={styles.input}
-                  value={membershipExpiresAt}
-                  onChangeText={setMembershipExpiresAt}
-                  placeholderTextColor="#999"
-                  placeholder="YYYY-MM-DD"
-                />
+                <View style={styles.expiresRow}>
+                  <TextInput
+                    style={[styles.input, { flex: 1 }]}
+                    placeholder="DD"
+                    placeholderTextColor="#999"
+                    value={membershipExpiresAt ? membershipExpiresAt.substring(8, 10) : ''}
+                    onChangeText={(day) => {
+                      const year = membershipExpiresAt.substring(0, 4) || '';
+                      const month = membershipExpiresAt.substring(5, 7) || '';
+                      if (month || day || year) {
+                        const m = month || '01';
+                        const d = day.padStart(2, '0') || '01';
+                        const y = year || '2024';
+                        setMembershipExpiresAt(`${y}-${m}-${d}`);
+                      }
+                    }}
+                    keyboardType="number-pad"
+                    maxLength={2}
+                  />
+                  <TextInput
+                    style={[styles.input, { flex: 1 }]}
+                    placeholder="MM"
+                    placeholderTextColor="#999"
+                    value={membershipExpiresAt ? membershipExpiresAt.substring(5, 7) : ''}
+                    onChangeText={(month) => {
+                      const year = membershipExpiresAt.substring(0, 4) || '';
+                      const day = membershipExpiresAt.substring(8, 10) || '';
+                      if (month || day || year) {
+                        const m = month.padStart(2, '0') || '01';
+                        const d = day || '01';
+                        const y = year || '2024';
+                        setMembershipExpiresAt(`${y}-${m}-${d}`);
+                      }
+                    }}
+                    keyboardType="number-pad"
+                    maxLength={2}
+                  />
+                  <TextInput
+                    style={[styles.input, { flex: 1 }]}
+                    placeholder="YYYY"
+                    placeholderTextColor="#999"
+                    value={membershipExpiresAt ? membershipExpiresAt.substring(0, 4) : ''}
+                    onChangeText={(year) => {
+                      const month = membershipExpiresAt.substring(5, 7) || '';
+                      const day = membershipExpiresAt.substring(8, 10) || '';
+                      if (month || day || year) {
+                        const m = month || '01';
+                        const d = day || '01';
+                        setMembershipExpiresAt(`${year}-${m}-${d}`);
+                      }
+                    }}
+                    keyboardType="number-pad"
+                    maxLength={4}
+                  />
+                  {membershipExpiresAt && (
+                    <Pressable
+                      style={[styles.optionBtn, { paddingHorizontal: 12 }]}
+                      onPress={() => setMembershipExpiresAt('')}
+                    >
+                      <ThemedText style={styles.optionText}>✕</ThemedText>
+                    </Pressable>
+                  )}
+                </View>
 
                 {currentUserRole === 'staff' && profile?.role === 'admin' ? (
                   <View style={styles.blockedBanner}>
@@ -391,6 +454,15 @@ export default function EditModal() {
         )}
 
       </ScrollView>
+
+      <DatePicker
+        visible={dobModalVisible}
+        onClose={() => setDobModalVisible(false)}
+        onConfirm={(dateString) => setDob(dateString)}
+        initialDate={dob}
+        minAge={13}
+        accentColor={GREEN}
+      />
     </ThemedView>
   );
 }
@@ -407,7 +479,7 @@ const styles = StyleSheet.create({
     width: '100%',
   },
   header: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 8 },
-  backBtn: { fontSize: 16, color: '#0BCD4C', fontWeight: '600' },
+  backBtn: { fontSize: 16, color: GREEN, fontWeight: '600' },
   title: { fontSize: 22, fontWeight: '700' },
   searchRow: { flexDirection: 'row', gap: 10 },
   searchInput: {
@@ -415,13 +487,13 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: '#000',
   },
   searchBtn: {
-    backgroundColor: '#0BCD4C', borderRadius: 12,
+    backgroundColor: GREEN, borderRadius: 12,
     paddingHorizontal: 16, justifyContent: 'center',
   },
   searchBtnText: { color: '#fff', fontWeight: '600', fontSize: 14 },
   filterRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   filterBtn: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20, backgroundColor: '#f2f2f2' },
-  filterBtnActive: { backgroundColor: '#0BCD4C' },
+  filterBtnActive: { backgroundColor: GREEN },
   filterText: { fontSize: 12, fontWeight: '600', color: '#555' },
   filterTextActive: { color: '#fff' },
   resultsList: { borderRadius: 12, overflow: 'hidden', gap: 2 },
@@ -433,7 +505,7 @@ const styles = StyleSheet.create({
   resultRole: { fontSize: 11, color: '#888', fontWeight: '500' },
   statusDot: { width: 10, height: 10, borderRadius: 5 },
   pagination: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
-  pageBtn: { backgroundColor: '#0BCD4C', paddingHorizontal: 16, paddingVertical: 8, borderRadius: 10 },
+  pageBtn: { backgroundColor: GREEN, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 10 },
   pageBtnDisabled: { backgroundColor: '#ccc' },
   pageBtnText: { color: '#fff', fontWeight: '600', fontSize: 13 },
   pageInfo: { fontSize: 13, fontWeight: '600', opacity: 0.5 },
@@ -445,8 +517,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, color: '#000',
   },
   optionRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  expiresRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
   optionBtn: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, backgroundColor: '#f2f2f2' },
-  optionBtnActive: { backgroundColor: '#0BCD4C' },
+  optionBtnActive: { backgroundColor: GREEN },
   optionText: { fontSize: 13, fontWeight: '600', color: '#555' },
   optionTextActive: { color: '#fff' },
   saveBtn: {

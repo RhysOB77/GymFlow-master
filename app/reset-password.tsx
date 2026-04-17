@@ -1,6 +1,6 @@
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Alert, Button, StyleSheet, View } from 'react-native';
+import { Alert, Button, ScrollView, StyleSheet, View } from 'react-native';
 
 import { ThemedInput } from '@/components/themed-input';
 import { ThemedText } from '@/components/themed-text';
@@ -40,33 +40,37 @@ export default function ResetPasswordScreen() {
 
   return (
     <ThemedView style={styles.container}>
-      <ThemedText type="title">Reset Password</ThemedText>
+      <ScrollView
+        contentContainerStyle={styles.scrollContent}
+        keyboardShouldPersistTaps="handled">
+        <ThemedText type="title">Reset Password</ThemedText>
 
-      <ThemedText>
-        Enter your email and we’ll send you a reset link.
-      </ThemedText>
-
-      <ThemedInput
-        placeholder="Email"
-        value={email}
-        onChangeText={setEmail}
-        keyboardType="email-address"
-        autoCapitalize="none"
-      />
-
-      <View style={styles.button}>
-        <Button
-          title={loading ? 'Sending…' : 'Send Reset Link'}
-          onPress={handleResetPassword}
-          disabled={loading}
-        />
-      </View>
-
-      <View style={styles.footer}>
-        <ThemedText type="link" onPress={() => router.back()}>
-          Back
+        <ThemedText>
+          Enter your email and we’ll send you a reset link.
         </ThemedText>
-      </View>
+
+        <ThemedInput
+          placeholder="Email"
+          value={email}
+          onChangeText={setEmail}
+          keyboardType="email-address"
+          autoCapitalize="none"
+        />
+
+        <View style={styles.button}>
+          <Button
+            title={loading ? 'Sending…' : 'Send Reset Link'}
+            onPress={handleResetPassword}
+            disabled={loading}
+          />
+        </View>
+
+        <View style={styles.footer}>
+          <ThemedText type="link" onPress={() => router.back()}>
+            Back
+          </ThemedText>
+        </View>
+      </ScrollView>
     </ThemedView>
   );
 }
@@ -78,11 +82,21 @@ const styles = StyleSheet.create({
     padding: 20,
     gap: 16,
   },
+  scrollContent: 
+  {
+    flexGrow: 1,
+    justifyContent: 'center',
+    gap: 16,
+    maxWidth: 400,
+    alignSelf: 'center',
+    width: '100%',
+  },
   button: {
     marginTop: 8,
   },
   footer: {
     marginTop: 16,
     alignItems: 'center',
+    borderRadius: 12,
   },
 });

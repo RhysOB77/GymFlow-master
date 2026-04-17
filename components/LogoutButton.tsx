@@ -14,7 +14,7 @@ export function LogoutButton() {
     const { error } = await supabase.auth.signOut({ scope: 'global' });
 
     const keys = await AsyncStorage.getAllKeys();
-    console.log('=== ASYNCSTORAGE AFTER LOGOUT:', keys);
+    // console.log('=== ASYNCSTORAGE AFTER LOGOUT:', keys);
 
     setLoading(false);
 
@@ -31,11 +31,12 @@ export function LogoutButton() {
         title={loading ? 'Logging out…' : 'Logout'}
         onPress={handleLogout}
         disabled={loading}
+        color= '#FFF'
       />
     </ThemedView>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { margin: 10 },
+  container: { margin: 10, backgroundColor:'#0a7ea4', borderRadius: 12, },
 });

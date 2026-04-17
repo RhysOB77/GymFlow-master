@@ -45,7 +45,7 @@ export function ThemedInput({
 const styles = StyleSheet.create({
   input: {
     borderWidth: 1,
-    borderRadius: 8,
+    borderRadius: 12,
     paddingHorizontal: 12,
     paddingVertical: 12,
     fontSize: 16,

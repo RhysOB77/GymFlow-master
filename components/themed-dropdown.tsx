@@ -1,4 +1,3 @@
-// themed-dropdown.tsx
 import { useThemeColor } from '@/hooks/use-theme-color';
 import { Picker } from '@react-native-picker/picker';
 import React from 'react';

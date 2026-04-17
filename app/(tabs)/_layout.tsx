@@ -1,4 +1,3 @@
-// app/(tabs)/_layout.tsx
 import { supabase } from '@/supabaseClient';
 import { Ionicons } from '@expo/vector-icons';
 import { Tabs, useRouter } from 'expo-router';

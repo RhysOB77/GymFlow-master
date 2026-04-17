@@ -80,6 +80,8 @@ export default function Login() {
 
     setLoading(false);
 
+    // console.log('login result:', JSON.stringify({ data, error }));
+
     if (profileError || !profile) {
       Alert.alert('Login Failed', 'Unable to load user role');
       return;
@@ -152,6 +154,9 @@ const styles = StyleSheet.create({
     flexGrow: 1,
     justifyContent: 'center',
     gap: 16,
+    maxWidth: 400,
+    alignSelf: 'center',
+    width: '100%',
   },
   button: { marginTop: 8 },
   logoBlock: {

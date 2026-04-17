@@ -1,11 +1,11 @@
 import { ThemedText } from '@/components/themed-text';
 import { ThemedView } from '@/components/themed-view';
 import { supabase } from '@/supabaseClient';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
   ActivityIndicator,
   Alert,
-  Keyboard,
+  FlatList,
   Modal,
   Platform,
   Pressable,
@@ -13,7 +13,7 @@ import {
   StyleSheet,
   TextInput,
   TouchableWithoutFeedback,
-  View,
+  View
 } from 'react-native';
 import { Calendar } from 'react-native-calendars';
 
@@ -49,6 +49,31 @@ export default function CalendarScreen() {
   const [editingEvent, setEditingEvent] = useState<CalendarEvent | null>(null);
   const [form, setForm] = useState<EventForm>(emptyForm);
   const [saving, setSaving] = useState(false);
+
+  const generateTimes = () => {
+    const times = [];
+    for (let h = 0; h < 24; h++) {
+      for (let m = 0; m < 60; m += 15) {
+        const time = `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}`;
+        times.push(time);
+      }
+    }
+    return times;
+  };
+
+  const times = generateTimes();
+
+  const [scrolledTime, setScrolledTime] = useState<string | null>(null);
+  const [timePickerVisible, setTimePickerVisible] = useState(false);
+  const [timePickerMode, setTimePickerMode] = useState<'start' | 'end'>('start');
+  const timeScrollRef = useRef<FlatList>(null);
+
+  const handleTimeScroll = (event: any) => {
+    const y = event.nativeEvent.contentOffset.y;
+    const index = Math.round(y / 50);
+    const selectedTime = times[Math.max(0, Math.min(index, times.length - 1))];
+    setScrolledTime(selectedTime);
+  };
 
   useEffect(() => {
     fetchAllEvents();
@@ -120,6 +145,26 @@ export default function CalendarScreen() {
       end_time: event.end_time ?? '',
     });
     setModalVisible(true);
+  };
+
+  const openTimePicker = (mode: 'start' | 'end') => {
+    setTimePickerMode(mode);
+    setTimeout(() => {
+      setModalVisible(false);
+      setTimePickerVisible(true);
+    }, 50);
+  };
+
+  const handleTimeSelect = (time: string) => {
+    if (timePickerMode === 'start') {
+      setForm(f => ({ ...f, start_time: time }));
+    } else {
+      setForm(f => ({ ...f, end_time: time }));
+    }
+    setTimePickerVisible(false);
+    setTimeout(() => {
+      setModalVisible(true);
+    }, 50);
   };
 
   const handleSave = async () => {
@@ -283,70 +328,144 @@ export default function CalendarScreen() {
 
       {/* Add / Edit Modal */}
       <Modal visible={modalVisible} animationType="slide" transparent>
-        <View style={styles.modalOverlay}>
-          <TouchableWithoutFeedback onPress={Keyboard.dismiss}>
-            <View style={styles.modalCard}>
-              <ThemedText style={styles.modalTitle}>
-                {editingEvent ? 'Edit event' : 'Add event'}
-              </ThemedText>
+        <TouchableWithoutFeedback onPress={() => setModalVisible(false)}>
+          <View style={styles.modalOverlay}>
+            <TouchableWithoutFeedback onPress={(e) => e.stopPropagation()}>
+              <View style={styles.modalCard}>
+                <ThemedText style={styles.modalTitle}>
+                  {editingEvent ? 'Edit event' : 'Add event'}
+                </ThemedText>
 
-              <ThemedText style={styles.fieldLabel}>Title *</ThemedText>
-              <TextInput
-                style={styles.input}
-                value={form.title}
-                onChangeText={t => setForm(f => ({ ...f, title: t }))}
-                placeholder="Event title"
-              />
+                <ThemedText style={styles.fieldLabel}>Title *</ThemedText>
+                <TextInput
+                  style={styles.input}
+                  value={form.title}
+                  onChangeText={t => setForm(f => ({ ...f, title: t }))}
+                  placeholder="Event title"
+                />
 
-              <ThemedText style={styles.fieldLabel}>Description</ThemedText>
-              <TextInput
-                style={[styles.input, styles.textArea]}
-                value={form.description}
-                onChangeText={t => setForm(f => ({ ...f, description: t }))}
-                placeholder="Optional description"
-                multiline
-                numberOfLines={3}
-              />
+                <ThemedText style={styles.fieldLabel}>Description</ThemedText>
+                <TextInput
+                  style={[styles.input, styles.textArea]}
+                  value={form.description}
+                  onChangeText={t => setForm(f => ({ ...f, description: t }))}
+                  placeholder="Optional description"
+                  multiline
+                  numberOfLines={3}
+                />
 
-              <ThemedText style={styles.fieldLabel}>Start time (HH:MM)</ThemedText>
-              <TextInput
-                style={styles.input}
-                value={form.start_time}
-                onChangeText={t => setForm(f => ({ ...f, start_time: t }))}
-                placeholder="e.g. 09:00"
-              />
-
-              <ThemedText style={styles.fieldLabel}>End time (HH:MM)</ThemedText>
-              <TextInput
-                style={styles.input}
-                value={form.end_time}
-                onChangeText={t => setForm(f => ({ ...f, end_time: t }))}
-                placeholder="e.g. 10:30"
-              />
-
-              <View style={styles.modalActions}>
-                <Pressable
-                  style={[styles.modalBtn, styles.cancelBtn]}
-                  onPress={() => setModalVisible(false)}
+                <ThemedText style={styles.fieldLabel}>Start time</ThemedText>
+                <Pressable 
+                  style={styles.input}
+                  onPress={() => openTimePicker('start')}
                 >
-                  <ThemedText>Cancel</ThemedText>
+                  <ThemedText style={{ fontSize: 15, color: form.start_time ? '#000' : '#999' }}>
+                    {form.start_time ? formatTime(form.start_time) : 'Select start time'}
+                  </ThemedText>
                 </Pressable>
-                <Pressable
-                  style={[styles.modalBtn, styles.saveBtn]}
-                  onPress={handleSave}
-                  disabled={saving}
+
+                <ThemedText style={styles.fieldLabel}>End time</ThemedText>
+                <Pressable 
+                  style={styles.input}
+                  onPress={() => openTimePicker('end')}
                 >
-                  {saving
-                    ? <ActivityIndicator color="#fff" />
-                    : <ThemedText style={styles.saveBtnText}>
-                        {editingEvent ? 'Save changes' : 'Add event'}
-                      </ThemedText>
-                  }
+                  <ThemedText style={{ fontSize: 15, color: form.end_time ? '#000' : '#999' }}>
+                    {form.end_time ? formatTime(form.end_time) : 'Select end time'}
+                  </ThemedText>
                 </Pressable>
+
+                <View style={styles.modalActions}>
+                  <Pressable
+                    style={[styles.modalBtn, styles.cancelBtn]}
+                    onPress={() => setModalVisible(false)}
+                  >
+                    <ThemedText style= {styles.cancelBtnText}>Cancel</ThemedText>
+                  </Pressable>
+                  <Pressable
+                    style={[styles.modalBtn, styles.saveBtn]}
+                    onPress={handleSave}
+                    disabled={saving}
+                  >
+                    {saving
+                      ? <ActivityIndicator color="#fff" />
+                      : <ThemedText style={styles.saveBtnText}>
+                          {editingEvent ? 'Save changes' : 'Add event'}
+                        </ThemedText>
+                    }
+                  </Pressable>
+                </View>
               </View>
-            </View>
-          </TouchableWithoutFeedback>
-        </View>
+            </TouchableWithoutFeedback>
+          </View>
+        </TouchableWithoutFeedback>
+      </Modal>
+
+      {/* Time Picker Modal */}
+      <Modal visible={timePickerVisible} transparent animationType="slide">
+        <TouchableWithoutFeedback onPress={() => setTimePickerVisible(false)}>
+          <View style={styles.timePickerOverlay}>
+            <TouchableWithoutFeedback onPress={(e) => e.stopPropagation()}>
+              <View style={styles.timePickerContent}>
+                <View style={styles.timePickerHeader}>
+                  <Pressable onPress={() => setTimePickerVisible(false)}>
+                    <ThemedText style={styles.timePickerClose}>Cancel</ThemedText>
+                  </Pressable>
+                  <ThemedText style={styles.timePickerTitle}>
+                    Select {timePickerMode} time
+                  </ThemedText>
+                  <Pressable onPress={() => {
+                    if (scrolledTime) {
+                      if (timePickerMode === 'start') {
+                        setForm(f => ({ ...f, start_time: scrolledTime }));
+                      } else {
+                        setForm(f => ({ ...f, end_time: scrolledTime }));
+                      }
+                    }
+                    setScrolledTime(null);
+                    setTimePickerVisible(false);
+                    setTimeout(() => {
+                      setModalVisible(true);
+                    }, 50);
+                  }}>
+                    <ThemedText style={[styles.timePickerClose, { color: GREEN }]}>Done</ThemedText>
+                  </Pressable>
+                </View>
+
+                <FlatList
+                  ref={timeScrollRef}
+                  data={times}
+                  keyExtractor={(item, index) => `time-${index}`}
+                  snapToInterval={50}
+                  decelerationRate="fast"
+                  scrollEventThrottle={16}
+                  getItemLayout={(data, index) => ({
+                    length: 50,
+                    offset: 50 * index,
+                    index,
+                  })}
+                  onScrollToIndexFailed={() => {}}
+                  onScroll={handleTimeScroll}
+                  renderItem={({ item }) => (
+                    <Pressable
+                      style={styles.timeItem}
+                      onPress={() => handleTimeSelect(item)}
+                    >
+                      <ThemedText
+                        style={[
+                          styles.timeItemText,
+                          scrolledTime === item && styles.timeItemSelected,
+                        ]}
+                      >
+                        {formatTime(item)}
+                      </ThemedText>
+                    </Pressable>
+                  )}
+                  style={styles.timePickerScroll}
+                />
+              </View>
+            </TouchableWithoutFeedback>
+          </View>
+        </TouchableWithoutFeedback>
       </Modal>
     </ThemedView>
   );
@@ -456,14 +575,54 @@ const styles = StyleSheet.create({
     opacity: 0.6,
   },
   textArea: { height: 80, textAlignVertical: 'top' },
-  modalActions: { flexDirection: 'row', gap: 10, marginTop: 12 },
+  modalActions: { flexDirection: 'row', gap: 10, marginTop: 12,  },
   modalBtn: {
     flex: 1,
     padding: 12,
     borderRadius: 8,
     alignItems: 'center',
   },
-  cancelBtn: { borderWidth: 1, borderColor: 'rgba(0,0,0,0.15)' },
+  cancelBtn: { borderWidth: 1, borderColor: 'rgba(0,0,0,0.15)',  },
+  cancelBtnText: { color: '#000000' },
   saveBtn: { backgroundColor: GREEN },
   saveBtnText: { color: '#fff', fontWeight: '600' },
+  timePickerOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.5)',
+    justifyContent: 'flex-end',
+  },
+  timePickerContent: {
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingBottom: 20,
+  },
+  timePickerHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e0e0e0',
+  },
+  timePickerTitle: { fontSize: 18, fontWeight: '600' },
+  timePickerClose: { fontSize: 16, color: '#999' },
+  timePickerScroll: {
+    height: 250,
+  },
+  timeItem: {
+    height: 50,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  timeItemText: {
+    fontSize: 16,
+    color: '#ccc',
+  },
+  timeItemSelected: {
+    fontSize: 18,
+    fontWeight: '600',
+    color: GREEN,
+  },
 });
