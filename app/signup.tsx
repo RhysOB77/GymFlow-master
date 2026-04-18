@@ -23,10 +23,6 @@ export default function SignupScreen() {
   const [loading, setLoading] = useState(false);
   const [dobModalVisible, setDobModalVisible] = useState(false);
 
-  const getDaysInMonth = (year: number, month: number) => {
-    return new Date(year, month, 0).getDate();
-  };
-
   const handleOpenDatePicker = () => {
     setDobModalVisible(true);
   };
@@ -63,7 +59,6 @@ export default function SignupScreen() {
     });
 
     setLoading(false);
-    // console.log('signup result:', JSON.stringify({ data, error }));
 
     if (error) {
       Alert.alert('Sign up failed', error.message);
@@ -81,7 +76,7 @@ export default function SignupScreen() {
   return (
     <ThemedView style={styles.container}>
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
-        
+
         <ThemedText style={styles.title}>Create Account</ThemedText>
 
         <View style={styles.form}>
@@ -166,6 +161,17 @@ export default function SignupScreen() {
             secureTextEntry
           />
 
+          <ThemedText style={styles.termsDisclaimer}>
+            By signing up, you agree to our{' '}
+            <ThemedText
+              style={styles.termsLink}
+              onPress={() => router.push('/terms')}
+            >
+              Terms of Service
+            </ThemedText>
+            .
+          </ThemedText>
+
           <Pressable
             style={styles.saveBtn}
             onPress={handleSignup}
@@ -231,12 +237,24 @@ const styles = StyleSheet.create({
   optionBtnActive: { backgroundColor: GREEN },
   optionText: { fontSize: 13, fontWeight: '600', color: '#555' },
   optionTextActive: { color: '#fff' },
+  termsDisclaimer: {
+    fontSize: 12,
+    color: '#555',
+    textAlign: 'center',
+    marginTop: 12,
+    lineHeight: 18,
+  },
+  termsLink: {
+    fontSize: 12,
+    color: GREEN,
+    fontWeight: '600',
+  },
   saveBtn: {
     backgroundColor: GREEN,
     borderRadius: 14,
     paddingVertical: 14,
     alignItems: 'center',
-    marginTop: 16,
+    marginTop: 8,
   },
   saveBtnText: { color: '#fff', fontWeight: '700', fontSize: 16 },
   footer: { marginTop: 16, alignItems: 'center', gap: 4 },

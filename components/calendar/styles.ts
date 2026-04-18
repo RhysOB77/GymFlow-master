@@ -1,0 +1,186 @@
+import { StyleSheet } from 'react-native';
+
+export const GREEN = '#0BCD4C';
+
+export const styles = StyleSheet.create({
+  container: { flex: 1 },
+  scroll: { paddingBottom: 40 },
+
+  calendar: {
+    marginTop: 60,
+    borderRadius: 12,
+    overflow: 'hidden',
+    marginBottom: 20,
+    maxWidth: 400,
+    alignSelf: 'center',
+    width: '100%',
+  },
+  eventsSection: {
+    gap: 12,
+    paddingHorizontal: 16,
+    maxWidth: 400,
+    width: '100%',
+    alignSelf: 'center',
+  },
+
+  dateRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginBottom: 4,
+  },
+  dateHeading: { fontSize: 16, fontWeight: '600', flex: 1 },
+
+  addBtn: {
+    backgroundColor: GREEN,
+    paddingHorizontal: 14,
+    paddingVertical: 6,
+    borderRadius: 8,
+  },
+  addBtnText: { fontSize: 13, fontWeight: '600', color: '#fff' },
+
+  eventCard: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: 12,
+    padding: 14,
+    borderRadius: 10,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.08)',
+    backgroundColor: 'rgba(0,0,0,0.02)',
+  },
+  eventDot: {
+    width: 10,
+    height: 10,
+    borderRadius: 5,
+    backgroundColor: GREEN,
+    marginTop: 5,
+  },
+  eventContent: { flex: 1, gap: 4 },
+  eventTitle: { fontSize: 15, fontWeight: '600' },
+  eventTime: { fontSize: 13, opacity: 0.6 },
+  eventDesc: { fontSize: 14, opacity: 0.75, lineHeight: 20 },
+
+  capacityBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 6,
+    backgroundColor: 'rgba(11,205,76,0.1)',
+    borderWidth: 1,
+    borderColor: GREEN,
+    alignSelf: 'flex-start',
+  },
+  capacityText: { fontSize: 12, fontWeight: '600', color: GREEN },
+
+  adminActions: { gap: 6, alignItems: 'flex-end' },
+  editBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.15)',
+  },
+  editBtnText: { fontSize: 12 },
+  deleteBtn: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 6,
+    backgroundColor: 'rgba(220,50,50,0.1)',
+  },
+  deleteBtnText: { fontSize: 12, color: '#dc3232' },
+
+  joinBtn: {
+    paddingHorizontal: 12,
+    paddingVertical: 6,
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: GREEN,
+  },
+  joinBtnActive: { backgroundColor: GREEN },
+  joinBtnDisabled: {
+    borderColor: 'rgba(0,0,0,0.2)',
+    backgroundColor: 'rgba(0,0,0,0.05)',
+  },
+  joinBtnText: { fontSize: 12, color: GREEN, fontWeight: '600' },
+  joinBtnTextActive: { color: '#fff' },
+  joinBtnTextDisabled: { color: 'rgba(0,0,0,0.4)' },
+
+  emptyState: { paddingVertical: 30, alignItems: 'center' },
+  emptyText: { opacity: 0.5, fontSize: 14 },
+
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0,0,0,0.4)',
+    justifyContent: 'flex-end',
+    alignItems: 'center',
+  },
+  modalCard: {
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    padding: 24,
+    gap: 8,
+    width: '100%',
+    maxWidth: 400,
+  },
+  modalTitle: { fontSize: 18, color: '#000', fontWeight: '600', marginBottom: 8 },
+  fieldLabel: { fontSize: 13, color: '#000', marginTop: 4 },
+  input: {
+    borderWidth: 1,
+    borderColor: 'rgba(0,0,0,0.15)',
+    borderRadius: 8,
+    padding: 10,
+    fontSize: 15,
+    opacity: 0.6,
+  },
+  textArea: { height: 80, textAlignVertical: 'top' },
+
+  modalActions: { flexDirection: 'row', gap: 10, marginTop: 12 },
+  modalBtn: { flex: 1, padding: 12, borderRadius: 8, alignItems: 'center' },
+  cancelBtn: { borderWidth: 1, borderColor: 'rgba(0,0,0,0.15)' },
+  cancelBtnText: { color: '#000' },
+  saveBtn: { backgroundColor: GREEN },
+  saveBtnText: { color: '#fff', fontWeight: '600' },
+
+  timePickerContent: {
+    backgroundColor: '#fff',
+    borderTopLeftRadius: 20,
+    borderTopRightRadius: 20,
+    paddingBottom: 20,
+    width: '100%',
+    maxWidth: 400,
+  },
+  timePickerHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: 20,
+    paddingVertical: 16,
+    borderBottomWidth: 1,
+    borderBottomColor: '#e0e0e0',
+  },
+  timePickerTitle: { fontSize: 18, fontWeight: '600' },
+  timePickerClose: { fontSize: 16, color: '#999' },
+  timePickerScroll: { height: 250 },
+  timeItem: { height: 50, justifyContent: 'center', alignItems: 'center' },
+  timeItemText: { fontSize: 16, color: '#ccc' },
+  timeItemSelected: { fontSize: 18, fontWeight: '600', color: GREEN },
+
+  attendeesHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: 12,
+  },
+  closeBtn: { fontSize: 24, fontWeight: '400', color: '#000' },
+  attendeesCount: { fontSize: 14, marginBottom: 16, color: '#000' },
+  attendeesList: { maxHeight: 300 },
+  attendeeRow: {
+    flexDirection: 'row',
+    paddingVertical: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: 'rgba(0,0,0,0.08)',
+  },
+  attendeeInfo: { flex: 1, gap: 4 },
+  attendeeName: { fontSize: 14, fontWeight: '600', color: '#000' },
+});

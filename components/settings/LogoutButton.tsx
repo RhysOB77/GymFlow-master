@@ -3,7 +3,7 @@ import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
 import { Alert, Button, StyleSheet } from 'react-native';
-import { ThemedView } from './themed-view';
+import { ThemedView } from '../themed-view';
 
 export function LogoutButton() {
   const router = useRouter();

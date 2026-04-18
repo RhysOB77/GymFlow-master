@@ -52,6 +52,9 @@ export default function EditModal() {
   const [role, setRole] = useState('');
   const [status, setStatus] = useState('');
   const [membershipExpiresAt, setMembershipExpiresAt] = useState('');
+  const [expDay, setExpDay] = useState('');
+  const [expMonth, setExpMonth] = useState('');
+  const [expYear, setExpYear] = useState('');
 
   useEffect(() => {
     const fetchCurrentRole = async () => {
@@ -84,6 +87,14 @@ export default function EditModal() {
       fetchAllMembers(page, filterRole);
     }
   }, [page]);
+
+  useEffect(() => {
+    if (expDay.length === 2 && expMonth.length === 2 && expYear.length === 4) {
+      setMembershipExpiresAt(`${expYear}-${expMonth}-${expDay}`);
+    } else if (!expDay && !expMonth && !expYear) {
+      setMembershipExpiresAt('');
+    }
+  }, [expDay, expMonth, expYear]);
 
   const fetchAllMembers = async (p: number, roleFilter: string | null) => {
     setLoading(true);
@@ -130,7 +141,11 @@ export default function EditModal() {
     setSex(p.sex ?? '');
     setRole(p.role ?? '');
     setStatus(p.status ?? '');
-    setMembershipExpiresAt(p.membership_expires_at ?? '');
+    const exp = p.membership_expires_at ?? '';
+    setMembershipExpiresAt(exp);
+    setExpYear(exp.substring(0, 4));
+    setExpMonth(exp.substring(5, 7));
+    setExpDay(exp.substring(8, 10));
     setSearchResults([]);
     setSearchQuery('');
   };
@@ -145,6 +160,9 @@ export default function EditModal() {
     setRole('');
     setStatus('');
     setMembershipExpiresAt('');
+    setExpDay('');
+    setExpMonth('');
+    setExpYear('');
     fetchAllMembers(page, filterRole);
   };
 
@@ -231,7 +249,7 @@ export default function EditModal() {
           <>
             <View style={styles.searchRow}>
               <TextInput
-                style={styles.searchInput}
+                style={[styles.input, { flex: 1, paddingVertical: 10 }]}
                 placeholder="Search by name or phone…"
                 placeholderTextColor="#999"
                 value={searchQuery}
@@ -248,14 +266,14 @@ export default function EditModal() {
             </View>
 
             {!searchQuery.trim() && (
-              <View style={styles.filterRow}>
+              <View style={styles.pillRow}>
                 {[null, 'member', 'trainer', 'staff', 'admin'].map((r) => (
                   <Pressable
                     key={r ?? 'all'}
-                    style={[styles.filterBtn, filterRole === r && styles.filterBtnActive]}
+                    style={[styles.pill, filterRole === r && styles.pillActive]}
                     onPress={() => setFilterRole(r)}
                   >
-                    <ThemedText style={[styles.filterText, filterRole === r && styles.filterTextActive]}>
+                    <ThemedText style={[styles.pillText, filterRole === r && styles.pillTextActive]}>
                       {r ? r.charAt(0).toUpperCase() + r.slice(1) : 'All'}
                     </ThemedText>
                   </Pressable>
@@ -336,10 +354,10 @@ export default function EditModal() {
                 </Pressable>
 
                 <ThemedText style={styles.label}>Sex</ThemedText>
-                <View style={styles.optionRow}>
+                <View style={styles.pillRow}>
                   {['male', 'female', 'other'].map((s) => (
-                    <Pressable key={s} style={[styles.optionBtn, sex === s && styles.optionBtnActive]} onPress={() => setSex(s)}>
-                      <ThemedText style={[styles.optionText, sex === s && styles.optionTextActive]}>
+                    <Pressable key={s} style={[styles.pill, sex === s && styles.pillActive]} onPress={() => setSex(s)}>
+                      <ThemedText style={[styles.pillText, sex === s && styles.pillTextActive]}>
                         {s.charAt(0).toUpperCase() + s.slice(1)}
                       </ThemedText>
                     </Pressable>
@@ -347,14 +365,14 @@ export default function EditModal() {
                 </View>
 
                 <ThemedText style={styles.label}>Role</ThemedText>
-                <View style={styles.optionRow}>
+                <View style={styles.pillRow}>
                   {availableRoles.map((roleOption) => (
                     <Pressable
                       key={roleOption}
-                      style={[styles.optionBtn, role === roleOption && styles.optionBtnActive]}
+                      style={[styles.pill, role === roleOption && styles.pillActive]}
                       onPress={() => setRole(roleOption)}
                     >
-                      <ThemedText style={[styles.optionText, role === roleOption && styles.optionTextActive]}>
+                      <ThemedText style={[styles.pillText, role === roleOption && styles.pillTextActive]}>
                         {roleOption.charAt(0).toUpperCase() + roleOption.slice(1)}
                       </ThemedText>
                     </Pressable>
@@ -362,10 +380,10 @@ export default function EditModal() {
                 </View>
 
                 <ThemedText style={styles.label}>Status</ThemedText>
-                <View style={styles.optionRow}>
+                <View style={styles.pillRow}>
                   {['active', 'inactive'].map((s) => (
-                    <Pressable key={s} style={[styles.optionBtn, status === s && styles.optionBtnActive]} onPress={() => setStatus(s)}>
-                      <ThemedText style={[styles.optionText, status === s && styles.optionTextActive]}>
+                    <Pressable key={s} style={[styles.pill, status === s && styles.pillActive]} onPress={() => setStatus(s)}>
+                      <ThemedText style={[styles.pillText, status === s && styles.pillTextActive]}>
                         {s.charAt(0).toUpperCase() + s.slice(1)}
                       </ThemedText>
                     </Pressable>
@@ -378,17 +396,8 @@ export default function EditModal() {
                     style={[styles.input, { flex: 1 }]}
                     placeholder="DD"
                     placeholderTextColor="#999"
-                    value={membershipExpiresAt ? membershipExpiresAt.substring(8, 10) : ''}
-                    onChangeText={(day) => {
-                      const year = membershipExpiresAt.substring(0, 4) || '';
-                      const month = membershipExpiresAt.substring(5, 7) || '';
-                      if (month || day || year) {
-                        const m = month || '01';
-                        const d = day.padStart(2, '0') || '01';
-                        const y = year || '2024';
-                        setMembershipExpiresAt(`${y}-${m}-${d}`);
-                      }
-                    }}
+                    value={expDay}
+                    onChangeText={(t) => setExpDay(t.replace(/[^0-9]/g, ''))}
                     keyboardType="number-pad"
                     maxLength={2}
                   />
@@ -396,17 +405,8 @@ export default function EditModal() {
                     style={[styles.input, { flex: 1 }]}
                     placeholder="MM"
                     placeholderTextColor="#999"
-                    value={membershipExpiresAt ? membershipExpiresAt.substring(5, 7) : ''}
-                    onChangeText={(month) => {
-                      const year = membershipExpiresAt.substring(0, 4) || '';
-                      const day = membershipExpiresAt.substring(8, 10) || '';
-                      if (month || day || year) {
-                        const m = month.padStart(2, '0') || '01';
-                        const d = day || '01';
-                        const y = year || '2024';
-                        setMembershipExpiresAt(`${y}-${m}-${d}`);
-                      }
-                    }}
+                    value={expMonth}
+                    onChangeText={(t) => setExpMonth(t.replace(/[^0-9]/g, ''))}
                     keyboardType="number-pad"
                     maxLength={2}
                   />
@@ -414,25 +414,17 @@ export default function EditModal() {
                     style={[styles.input, { flex: 1 }]}
                     placeholder="YYYY"
                     placeholderTextColor="#999"
-                    value={membershipExpiresAt ? membershipExpiresAt.substring(0, 4) : ''}
-                    onChangeText={(year) => {
-                      const month = membershipExpiresAt.substring(5, 7) || '';
-                      const day = membershipExpiresAt.substring(8, 10) || '';
-                      if (month || day || year) {
-                        const m = month || '01';
-                        const d = day || '01';
-                        setMembershipExpiresAt(`${year}-${m}-${d}`);
-                      }
-                    }}
+                    value={expYear}
+                    onChangeText={(t) => setExpYear(t.replace(/[^0-9]/g, ''))}
                     keyboardType="number-pad"
                     maxLength={4}
                   />
-                  {membershipExpiresAt && (
+                  {(expDay || expMonth || expYear) && (
                     <Pressable
-                      style={[styles.optionBtn, { paddingHorizontal: 12 }]}
-                      onPress={() => setMembershipExpiresAt('')}
+                      style={[styles.pill, { paddingHorizontal: 12 }]}
+                      onPress={() => { setExpDay(''); setExpMonth(''); setExpYear(''); }}
                     >
-                      <ThemedText style={styles.optionText}>✕</ThemedText>
+                      <ThemedText style={styles.pillText}>✕</ThemedText>
                     </Pressable>
                   )}
                 </View>
@@ -481,22 +473,31 @@ const styles = StyleSheet.create({
   header: { flexDirection: 'row', alignItems: 'center', gap: 16, marginBottom: 8 },
   backBtn: { fontSize: 16, color: GREEN, fontWeight: '600' },
   title: { fontSize: 22, fontWeight: '700' },
-  searchRow: { flexDirection: 'row', gap: 10 },
-  searchInput: {
-    flex: 1, backgroundColor: '#f2f2f2', borderRadius: 12,
-    paddingHorizontal: 14, paddingVertical: 10, fontSize: 14, color: '#000',
+
+  // Inputs
+  input: {
+    backgroundColor: '#f2f2f2', borderRadius: 12,
+    paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, color: '#000',
   },
+  label: { fontSize: 13, fontWeight: '600', opacity: 0.5, marginTop: 8 },
+
+  // Search row
+  searchRow: { flexDirection: 'row', gap: 10 },
   searchBtn: {
     backgroundColor: GREEN, borderRadius: 12,
     paddingHorizontal: 16, justifyContent: 'center',
   },
   searchBtnText: { color: '#fff', fontWeight: '600', fontSize: 14 },
-  filterRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
-  filterBtn: { paddingHorizontal: 14, paddingVertical: 6, borderRadius: 20, backgroundColor: '#f2f2f2' },
-  filterBtnActive: { backgroundColor: GREEN },
-  filterText: { fontSize: 12, fontWeight: '600', color: '#555' },
-  filterTextActive: { color: '#fff' },
-  resultsList: { borderRadius: 12, overflow: 'hidden', gap: 2 },
+
+  // Pills (used for filters, sex, role, status)
+  pillRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
+  pill: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, backgroundColor: '#f2f2f2' },
+  pillActive: { backgroundColor: GREEN },
+  pillText: { fontSize: 13, fontWeight: '600', color: '#555' },
+  pillTextActive: { color: '#fff' },
+
+  // Results list
+  resultsList: { gap: 2 },
   resultItem: { padding: 14, backgroundColor: '#fafafa', borderRadius: 10 },
   resultRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   resultRight: { flexDirection: 'row', alignItems: 'center', gap: 8 },
@@ -504,26 +505,22 @@ const styles = StyleSheet.create({
   resultSub: { fontSize: 12, color: '#888', marginTop: 2 },
   resultRole: { fontSize: 11, color: '#888', fontWeight: '500' },
   statusDot: { width: 10, height: 10, borderRadius: 5 },
+
+  // Pagination
   pagination: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 8 },
   pageBtn: { backgroundColor: GREEN, paddingHorizontal: 16, paddingVertical: 8, borderRadius: 10 },
   pageBtnDisabled: { backgroundColor: '#ccc' },
   pageBtnText: { color: '#fff', fontWeight: '600', fontSize: 13 },
   pageInfo: { fontSize: 13, fontWeight: '600', opacity: 0.5 },
+
+  // Form
   form: { gap: 8, marginTop: 8 },
   formTitle: { fontSize: 20, fontWeight: '700', marginBottom: 8 },
-  label: { fontSize: 13, fontWeight: '600', opacity: 0.5, marginTop: 8 },
-  input: {
-    backgroundColor: '#f2f2f2', borderRadius: 12,
-    paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, color: '#000',
-  },
-  optionRow: { flexDirection: 'row', gap: 8, flexWrap: 'wrap' },
   expiresRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
-  optionBtn: { paddingHorizontal: 16, paddingVertical: 8, borderRadius: 20, backgroundColor: '#f2f2f2' },
-  optionBtnActive: { backgroundColor: GREEN },
-  optionText: { fontSize: 13, fontWeight: '600', color: '#555' },
-  optionTextActive: { color: '#fff' },
+
+  // Save / blocked
   saveBtn: {
-    backgroundColor: '#0BCD4C', borderRadius: 14,
+    backgroundColor: GREEN, borderRadius: 14,
     paddingVertical: 14, alignItems: 'center', marginTop: 16,
   },
   saveBtnText: { color: '#fff', fontWeight: '700', fontSize: 16 },

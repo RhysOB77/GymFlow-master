@@ -29,7 +29,8 @@ type UserProfile = {
 };
 
 export default function ScannerScreen() {
-  const [permission, requestPermission] = useCameraPermissions();
+  const [permission, requestPermission] = useCameraPermissions(); // permission is required to access phone camera
+
   const [adminRole, setAdminRole] = useState<string | null>(null);
   const [adminId, setAdminId] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
@@ -89,7 +90,7 @@ export default function ScannerScreen() {
     const userId = parts[0];
     const qrTimestamp = parseInt(parts[1], 10);
 
-    // Validate timestamp - MUST match exactly
+    // Validate timestamp connected to qr code - MUST match exactly
     if (!validateTimestamp(qrTimestamp)) {
       setScanError('QR code has expired. Please ask the member to refresh their code.');
       setLookingUp(false);
@@ -119,6 +120,7 @@ export default function ScannerScreen() {
       return;
     }
 
+    // user status is active - add attendance
     const { error: attendanceError } = await supabase
       .from('attendance')
       .insert({
@@ -177,14 +179,14 @@ export default function ScannerScreen() {
         <ThemedText style={styles.pageSub}>Point camera at a member's QR code</ThemedText>
 
         <View style={styles.cameraWrap}>
-          {permission?.granted ? (
+          {permission?.granted ? ( // if camera permission granted do
             <CameraView
               style={styles.camera}
               facing="back"
               barcodeScannerSettings={{ barcodeTypes: ['qr'] }}
               onBarcodeScanned={({ data }) => handleScan(data)}
             />
-          ) : (
+          ) : ( //else do
             <View style={styles.permissionBox}>
               <ThemedText style={styles.permText}>Camera access needed</ThemedText>
               <Pressable style={styles.permBtn} onPress={requestPermission}>
@@ -193,18 +195,19 @@ export default function ScannerScreen() {
             </View>
           )}
 
-          <View pointerEvents="none" style={StyleSheet.absoluteFill}>
-            <View style={styles.cornerTL} />
-            <View style={styles.cornerTR} />
-            <View style={styles.cornerBL} />
-            <View style={styles.cornerBR} />
+          {/* Nice edges surrounding the camera view as a guide for QR-code, purely for design */}
+          <View pointerEvents="none" style={StyleSheet.absoluteFill}> 
+            <View style={[styles.corner, styles.cornerTL]} />
+            <View style={[styles.corner, styles.cornerTR]} />
+            <View style={[styles.corner, styles.cornerBL]} />
+            <View style={[styles.corner, styles.cornerBR]} />
           </View>
         </View>
 
         {lookingUp && (
           <View style={styles.resultCard}>
             <ActivityIndicator color={GREEN} />
-            <ThemedText style={styles.lookingUpText}>Looking up member…</ThemedText>
+            <ThemedText style={{ fontSize: 14, opacity: 0.5 }}>Looking up member…</ThemedText>
           </View>
         )}
 
@@ -248,8 +251,11 @@ export default function ScannerScreen() {
                   </ThemedText>
                 </View>
 
-                <Pressable style={styles.editBtn} onPress={() => router.push({ pathname: '/editModal', params: { id: profile?.id } })}>
-                  <ThemedText style={styles.edit}>Edit User</ThemedText>
+                <Pressable
+                  style={styles.editBtn}
+                  onPress={() => router.push({ pathname: '/editModal', params: { id: profile?.id } })}
+                >
+                  <ThemedText style={styles.editBtnText}>Edit User</ThemedText>
                 </Pressable>
 
                 <View style={styles.divider} />
@@ -315,11 +321,13 @@ const styles = StyleSheet.create({
   container: { flex: 1 },
   scroll: { alignItems: 'center', paddingTop: 64, paddingBottom: 48, paddingHorizontal: 24, gap: 20 },
   centred: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 },
+
   accessTitle: { fontSize: 20, fontWeight: '700', marginBottom: 8 },
   accessSub: { fontSize: 14, opacity: 0.5, textAlign: 'center' },
   pageTitle: { fontSize: 26, fontWeight: '700', textAlign: 'center', lineHeight: 34 },
   pageSub: { fontSize: 14, opacity: 0.45, textAlign: 'center' },
 
+  // Camera
   cameraWrap: {
     width: 280, height: 280, borderRadius: 16,
     overflow: 'hidden', backgroundColor: '#111', marginVertical: 8,
@@ -330,30 +338,39 @@ const styles = StyleSheet.create({
   permBtn: { backgroundColor: GREEN, paddingHorizontal: 20, paddingVertical: 10, borderRadius: 10 },
   permBtnText: { color: '#fff', fontWeight: '600', fontSize: 14 },
 
-  cornerTL: { position: 'absolute', top: 16, left: 16, width: CORNER, height: CORNER, borderTopWidth: BORDER, borderLeftWidth: BORDER, borderColor: GREEN, borderTopLeftRadius: 4 },
-  cornerTR: { position: 'absolute', top: 16, right: 16, width: CORNER, height: CORNER, borderTopWidth: BORDER, borderRightWidth: BORDER, borderColor: GREEN, borderTopRightRadius: 4 },
-  cornerBL: { position: 'absolute', bottom: 16, left: 16, width: CORNER, height: CORNER, borderBottomWidth: BORDER, borderLeftWidth: BORDER, borderColor: GREEN, borderBottomLeftRadius: 4 },
-  cornerBR: { position: 'absolute', bottom: 16, right: 16, width: CORNER, height: CORNER, borderBottomWidth: BORDER, borderRightWidth: BORDER, borderColor: GREEN, borderBottomRightRadius: 4 },
+  // Camera frame corners
+  corner: {
+    position: 'absolute',
+    width: CORNER,
+    height: CORNER,
+    borderColor: GREEN,
+  },
+  cornerTL: { top: 16, left: 16, borderTopWidth: BORDER, borderLeftWidth: BORDER, borderTopLeftRadius: 4 },
+  cornerTR: { top: 16, right: 16, borderTopWidth: BORDER, borderRightWidth: BORDER, borderTopRightRadius: 4 },
+  cornerBL: { bottom: 16, left: 16, borderBottomWidth: BORDER, borderLeftWidth: BORDER, borderBottomLeftRadius: 4 },
+  cornerBR: { bottom: 16, right: 16, borderBottomWidth: BORDER, borderRightWidth: BORDER, borderBottomRightRadius: 4 },
 
+  // Result card
   resultCard: {
     width: '100%', backgroundColor: '#fff', borderRadius: 20,
     padding: 24, alignItems: 'center', gap: 10,
     shadowColor: '#000', shadowOffset: { width: 0, height: 4 },
     shadowOpacity: 0.08, shadowRadius: 16, elevation: 4,
   },
-  lookingUpText: { fontSize: 14, opacity: 0.5 },
 
   activity: { width: 64, height: 64, borderRadius: 32, justifyContent: 'center', alignItems: 'center', marginBottom: 4 },
   activityText: { fontSize: 16, fontWeight: '700', color: '#000', textAlign: 'center' },
   userName: { fontSize: 20, fontWeight: '700', color: '#000', textAlign: 'center' },
-  edit: { width: '100%', fontSize: 20, fontWeight: '700', color: '#000', textAlign: 'left' },
-  editBtn: { width: '100%', alignItems: 'flex-end'},
 
   roleBadge: { paddingHorizontal: 14, paddingVertical: 4, borderRadius: 20, marginTop: 2 },
   roleBadgeText: { fontSize: 13, fontWeight: '600' },
 
   checkInBadge: { width: '100%', paddingVertical: 8, paddingHorizontal: 14, borderRadius: 10, alignItems: 'center' },
   checkInText: { fontSize: 13, fontWeight: '600' },
+
+  // Edit user — proper button styling
+  editBtn: { alignSelf: 'flex-end', paddingHorizontal: 12, paddingVertical: 6 },
+  editBtnText: { fontSize: 13, fontWeight: '600', color: GREEN },
 
   divider: { width: '100%', height: 0.5, backgroundColor: 'rgba(0,0,0,0.1)', marginVertical: 4 },
 
