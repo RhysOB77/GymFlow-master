@@ -3,15 +3,15 @@ import { supabase } from '@/supabaseClient';
 import { router } from 'expo-router';
 import { useState } from 'react';
 import {
-    ActivityIndicator,
-    Alert,
-    Modal,
-    Platform,
-    Pressable,
-    StyleSheet,
-    TextInput,
-    TouchableWithoutFeedback,
-    View,
+  ActivityIndicator,
+  Alert,
+  Modal,
+  Platform,
+  Pressable,
+  StyleSheet,
+  TextInput,
+  TouchableWithoutFeedback,
+  View,
 } from 'react-native';
 
 const CONFIRMATION_WORD = 'DELETE';
@@ -38,7 +38,7 @@ export function DeleteAccountButton() {
     setDeleting(true);
 
     try {
-      // Call the RPC to delete all user data + auth row
+      // Call the RPC to delete or anonymise all user data + auth row
       const { error } = await supabase.rpc('delete_user_account');
 
       if (error) {
@@ -133,7 +133,7 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(220,50,50,0.1)',
     borderWidth: 1,
     borderColor: 'rgba(220,50,50,0.3)',
-    borderRadius: 8,
+    borderRadius: 16,
     paddingVertical: 10,
     paddingHorizontal: 14,
     alignItems: 'center',

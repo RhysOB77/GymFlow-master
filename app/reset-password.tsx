@@ -14,12 +14,13 @@ export default function ResetPasswordScreen() {
   const [loading, setLoading] = useState(false);
 
   const handleResetPassword = async () => {
+    // input validation on email
     if (!email) {
       Alert.alert('Missing email', 'Please enter your email address.');
       return;
     }
 
-    setLoading(true);
+    setLoading(true); // shows a spinner and prevents user from pressing the submit button again
 
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
       redirectTo: 'yourapp://reset-password', //replace later
@@ -46,7 +47,7 @@ export default function ResetPasswordScreen() {
         <ThemedText type="title">Reset Password</ThemedText>
 
         <ThemedText>
-          Enter your email and we’ll send you a reset link.
+          Enter your email and we'll send you a reset link.
         </ThemedText>
 
         <ThemedInput

@@ -3,11 +3,13 @@ import { Ionicons } from '@expo/vector-icons';
 import { Tabs, useRouter } from 'expo-router';
 import { useEffect, useState } from 'react';
 import { ActivityIndicator, Platform, View } from 'react-native';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function TabsLayout() {
   const [role, setRole] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
+  const insets = useSafeAreaInsets();
 
   useEffect(() => {
     const fetchRole = async (userId: string) => {
@@ -60,8 +62,18 @@ export default function TabsLayout() {
         tabBarStyle: {
           backgroundColor: '#111',
           borderTopWidth: 0,
-          height: Platform.OS === 'ios' ? 88 : 64,
-          paddingBottom: Platform.OS === 'ios' ? 28 : 10,
+          height:
+            Platform.OS === 'ios'
+              ? 88
+              : Platform.OS === 'android'
+              ? 64 + insets.bottom
+              : 64,
+          paddingBottom:
+            Platform.OS === 'ios'
+              ? 28
+              : Platform.OS === 'android'
+              ? 10 + insets.bottom
+              : 10,
           paddingTop: 10,
           shadowColor: '#000',
           shadowOffset: { width: 0, height: -4 },

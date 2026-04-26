@@ -27,19 +27,21 @@ export default function Index() {
   const qrSize = Math.min(Dimensions.get('window').width - 120, 260);
 
   const generateQRValue = () => {
-    const now = Math.floor(Date.now() / 1000); // Unix time in seconds
+    const now = Math.floor(Date.now() / 1000); // Unix time (current time in milliseconds since 1 January 1970) in seconds
     const roundedTime = Math.floor(now / 100) * 100; // Round to nearest 100 seconds
     return `${userId}|${roundedTime}`;
   };
 
   const [refreshKey, setRefreshKey] = useState(0);
 
+  // load user  role, activity status and first name 
   const loadUser = async (uid: string) => {
     const { data: profile } = await supabase
       .from('profiles')
+      //  only fetches the three columns needed. Small optimisation, reduces bandwidth
       .select('role, status, first_name')
-      .eq('id', uid)
-      .maybeSingle();
+      .eq('id', uid) // where 'id' == uid
+      .maybeSingle(); // returns null if no row is found rather than error if .single() used
     setUserName(profile?.first_name ?? null);
     setRole(profile?.role ?? null);
     setActivity(profile?.status ?? null);
@@ -56,7 +58,7 @@ export default function Index() {
             setLoading(true);
             setUserId(session.user.id);
             await loadUser(session.user.id);
-          } else {
+          } else { // signed in but no user object -> reset everything
             setUserName(null);
             setUserId(null);
             setRole(null);
@@ -65,6 +67,7 @@ export default function Index() {
           }
         }
         if (event === 'SIGNED_OUT') {
+          // user signed out -> clear everything
           setUserName(null);
           setUserId(null);
           setRole(null);
@@ -80,10 +83,11 @@ export default function Index() {
   useEffect(() => {
     const interval = setInterval(() => {
       setQrKey(k => k + 1);
-    }, 50000); // 50 seconds
+    }, 50000); // 50 seconds in ms
     return () => clearInterval(interval);
   }, []);
 
+  // manual refresh Qr code
   const refresh = async () => {
     if (!userId) return;
     setLoading(true);
@@ -97,7 +101,7 @@ export default function Index() {
   const onRefresh = async () => {
   if (!userId) return;
     setRefreshing(true);
-    await loadUser(userId);
+    await loadUser(userId); // refetch user
     setQrKey(k => k + 1); // Refresh QR code
     setRefreshing(false);
   };

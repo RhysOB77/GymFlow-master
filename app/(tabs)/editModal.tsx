@@ -30,19 +30,29 @@ const PAGE_SIZE = 20;
 const GREEN = '#0BCD4C';
 
 export default function EditModal() {
-  const { id } = useLocalSearchParams<{ id?: string }>();
+  const { id } = useLocalSearchParams<{ id?: string }>(); // navigate with id from scan or allow for no parameter
 
+  // the logged-in admin/staff's own role
   const [currentUserRole, setCurrentUserRole] = useState<string | null>(null);
   const [roleLoading, setRoleLoading] = useState(true);
+
+  // Whatever's been typed in the search box, and matching users
   const [searchQuery, setSearchQuery] = useState('');
   const [searchResults, setSearchResults] = useState<UserProfile[]>([]);
+
+  // when no search is active, show the "all members" list.
   const [allMembers, setAllMembers] = useState<UserProfile[]>([]);
   const [page, setPage] = useState(0);
   const [totalCount, setTotalCount] = useState(0);
   const [filterRole, setFilterRole] = useState<string | null>(null);
+
+  // if selected user is not null, switched to edit user
   const [profile, setProfile] = useState<UserProfile | null>(null);
-  const [loading, setLoading] = useState(false);
-  const [saving, setSaving] = useState(false);
+
+  const [loading, setLoading] = useState(false); // load for fetching
+  const [saving, setSaving] = useState(false); // load for saving
+
+  // form state for the editable fields
   const [firstName, setFirstName] = useState('');
   const [lastName, setLastName] = useState('');
   const [phone, setPhone] = useState('');
@@ -56,6 +66,7 @@ export default function EditModal() {
   const [expMonth, setExpMonth] = useState('');
   const [expYear, setExpYear] = useState('');
 
+  // Fetch the current user's role (runs once on mount)
   useEffect(() => {
     const fetchCurrentRole = async () => {
       const { data: { user } } = await supabase.auth.getUser();
@@ -75,6 +86,7 @@ export default function EditModal() {
     if (id && !roleLoading) loadProfile(id as string);
   }, [id, roleLoading]);
 
+  // when the user changes the role filter pill and reset to page 0 and refetch
   useEffect(() => {
     if (!profile) {
       setPage(0);
@@ -96,6 +108,7 @@ export default function EditModal() {
     }
   }, [expDay, expMonth, expYear]);
 
+  // page fetch users
   const fetchAllMembers = async (p: number, roleFilter: string | null) => {
     setLoading(true);
     const from = p * PAGE_SIZE;
@@ -114,6 +127,7 @@ export default function EditModal() {
     setLoading(false);
   };
 
+  // simple single user fetch
   const loadProfile = async (userId: string) => {
     setLoading(true);
     const { data, error } = await supabase
@@ -132,6 +146,7 @@ export default function EditModal() {
     setLoading(false);
   };
 
+  // takes a user object and pours its values into the form state
   const applyProfile = (p: UserProfile) => {
     setProfile(p);
     setFirstName(p.first_name ?? '');
@@ -150,6 +165,7 @@ export default function EditModal() {
     setSearchQuery('');
   };
 
+  //  Clears every form field back to empty when user goes back to search
   const clearProfile = () => {
     setProfile(null);
     setFirstName('');
@@ -166,6 +182,7 @@ export default function EditModal() {
     fetchAllMembers(page, filterRole);
   };
 
+  // should probably make an edge function for this but security wise it is fine in this instance
   const handleSearch = async () => {
     if (!searchQuery.trim()) {
       setSearchResults([]);
@@ -175,13 +192,15 @@ export default function EditModal() {
     const { data } = await supabase
       .from('profiles')
       .select('*')
+      // search first name, last name or tel number
       .or(
         `first_name.ilike.%${searchQuery}%,last_name.ilike.%${searchQuery}%,phone.ilike.%${searchQuery}%`
       );
-    setSearchResults(data ?? []);
+    setSearchResults(data ?? []); // store list of results
     setLoading(false);
   };
 
+  // save induvidual profile with updated info
   const handleSave = async () => {
     if (!profile) return;
     setSaving(true);
@@ -222,6 +241,7 @@ export default function EditModal() {
     );
   }
 
+  // role based access, also esured through RLS
   if (!['admin', 'staff'].includes(currentUserRole ?? '')) {
     return (
       <ThemedView style={{ flex: 1, justifyContent: 'center', alignItems: 'center', padding: 24 }}>
@@ -236,15 +256,18 @@ export default function EditModal() {
       <ScrollView contentContainerStyle={styles.scroll} showsVerticalScrollIndicator={false}>
 
         <View style={styles.header}>
+          {/* profile selected */}
           {profile ? (
             <Pressable onPress={clearProfile}>
               <ThemedText style={styles.backBtn}>← Back to Search</ThemedText>
             </Pressable>
           ) : (
+            // else do
             <ThemedText style={styles.title}>Edit Member</ThemedText>
           )}
         </View>
 
+        {/* no profile selected */}
         {!profile && (
           <>
             <View style={styles.searchRow}>
@@ -265,6 +288,7 @@ export default function EditModal() {
               </Pressable>
             </View>
 
+            {/* set filter */}
             {!searchQuery.trim() && (
               <View style={styles.pillRow}>
                 {[null, 'member', 'trainer', 'staff', 'admin'].map((r) => (
@@ -286,17 +310,19 @@ export default function EditModal() {
             ) : (
               <>
                 <View style={styles.resultsList}>
-                  {displayList.map((u) => (
+                  {displayList.map((u) => ( // the arrow function for each user object, returning a JSX element
                     <Pressable key={u.id} style={styles.resultItem} onPress={() => applyProfile(u)}>
                       <View style={styles.resultRow}>
                         <View>
                           <ThemedText style={styles.resultName}>
+                            {/* if the result is an empty string (both names missing), fall back to 'Unnamed' */}
                             {[u.first_name, u.last_name].filter(Boolean).join(' ') || 'Unnamed'}
                           </ThemedText>
                           <ThemedText style={styles.resultSub}>{u.phone ?? u.id}</ThemedText>
                         </View>
                         <View style={styles.resultRight}>
                           <ThemedText style={styles.resultRole}>
+                            {/*  if u.role exists, capitalise the first letter */}
                             {u.role ? u.role.charAt(0).toUpperCase() + u.role.slice(1) : ''}
                           </ThemedText>
                           <View style={[styles.statusDot, { backgroundColor: u.status === 'active' ? GREEN : '#dc3232' }]} />
@@ -306,6 +332,7 @@ export default function EditModal() {
                   ))}
                 </View>
 
+                {/* forward back page buttons, number of pages */}
                 {!searchQuery.trim() && totalPages > 1 && (
                   <View style={styles.pagination}>
                     <Pressable
@@ -315,6 +342,7 @@ export default function EditModal() {
                     >
                       <ThemedText style={styles.pageBtnText}>← Prev</ThemedText>
                     </Pressable>
+                    {/* current page / page count */}
                     <ThemedText style={styles.pageInfo}>{page + 1} / {totalPages}</ThemedText>
                     <Pressable
                       style={[styles.pageBtn, page >= totalPages - 1 && styles.pageBtnDisabled]}
@@ -330,6 +358,7 @@ export default function EditModal() {
           </>
         )}
 
+        {/* Profile is selected */}
         {profile && (
           <>
             {loading && <ActivityIndicator color={GREEN} style={{ marginTop: 24 }} />}
@@ -429,6 +458,7 @@ export default function EditModal() {
                   )}
                 </View>
 
+                {/* if current user is staff tey cannot save changes made to an admin account - RLS also prevents this */}
                 {currentUserRole === 'staff' && profile?.role === 'admin' ? (
                   <View style={styles.blockedBanner}>
                     <ThemedText style={styles.blockedText}>You cannot edit admin accounts.</ThemedText>

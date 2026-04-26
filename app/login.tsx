@@ -61,6 +61,7 @@ export default function Login() {
 
     setLoading(true);
 
+    // direct client-to-Supabase call. It's part of Supabase Auth
     const { data, error } = await supabase.auth.signInWithPassword({
       email,
       password,
@@ -72,6 +73,7 @@ export default function Login() {
       return;
     }
 
+    // Supabase's PostgREST API - auto generates REST endpoints from your database tables
     const { data: profile, error: profileError } = await supabase
       .from('profiles')
       .select('role')

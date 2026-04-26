@@ -77,11 +77,11 @@ npm install react-native-markdown-display
 app/
   (tabs)/                     # Tab navigation (main authenticated screens)
     _layout.tsx
-    analytics.tsx             # Admin analytics dashboard
+    analytics.tsx             # Admin (role:admin) analytics dashboard
     calendar.tsx              # Events and class bookings
-    editModal.tsx             # Admin user editor
+    editModal.tsx             # Admin (role:admin,staff) user editor
     index.tsx                 # Home / member QR code screen
-    qr-scan.tsx               # Staff QR scanner for check-ins
+    qr-scan.tsx               # Staff (role:admin,staff) QR scanner for check-ins
     settings.tsx              # Account settings
   storage/
     asyncStorageWrapper.ts    # Web-safe AsyncStorage polyfill
@@ -139,8 +139,8 @@ Any features that require email verification (signup confirmation, password rese
 | Role | Can do |
 |------|--------|
 | **member** | Book classes, generate check-in QR codes, edit own profile |
-| **trainer** | Everything a member can, plus view event attendees |
-| **staff** | Everything a trainer can, plus scan members in, manage events, edit non-admin profiles |
+| **trainer** | Everything a member can, manage events, plus view event attendees |
+| **staff** | Everything a trainer can, plus scan members in, edit non-admin profiles |
 | **admin** | Everything, including editing other admin accounts |
 
 Permissions are enforced both in the UI (to hide options users shouldn't see) and via Supabase Row Level Security (so the database itself rejects unauthorised operations).

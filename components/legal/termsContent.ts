@@ -1,5 +1,5 @@
-export const TERMS_VERSION = '2026.04.18';
-export const TERMS_EFFECTIVE_DATE = '18 April 2026';
+export const TERMS_VERSION = '2026.04.26';
+export const TERMS_EFFECTIVE_DATE = '26 April 2026';
 
 export const TERMS_OF_SERVICE = `
 # Terms of Service & Privacy Notice
@@ -8,6 +8,10 @@ export const TERMS_OF_SERVICE = `
 **Version:** ${TERMS_VERSION}
 
 This document explains how GymFlow works, what information we collect about you, and what you can do about it. We've written it in plain English so you can actually read it. By signing up or using the app, you're agreeing to what's set out below.
+
+This document is concidered a template for development puposes and has not been reviewed by a contract review soliciter.
+
+When testing this app users will be given a fake account that holds no personally identifyable data.
 
 ## 1. Who we are
 
@@ -44,10 +48,12 @@ We do not collect payment details, location data, or biometric information. We a
 
 UK GDPR requires us to have a lawful basis for processing your information. Ours are:
 
-- **Contract** (Article 6(1)(b)) — to provide the service you signed up for.
-- **Legitimate interests** (Article 6(1)(f)) — keeping the gym safe, preventing misuse, and improving the app. You can object to processing on this basis at any time.
-- **Legal obligation** (Article 6(1)(c )) — where the law requires us to keep certain records, for example for tax or health and safety.
 - **Consent** (Article 6(1)(a)) — where we ask for your permission for something optional. You can withdraw consent whenever you like.
+- **Contract** (Article 6(1)(b)) — to provide the service you signed up for.
+- **Legal obligation** (Article 6(1)(c )) — where the law requires us to keep certain records, for example for tax or health and safety.
+- **Legitimate interests** (Article 6(1)(f)) — keeping the gym safe, preventing misuse, and improving the app. You can object to processing on this basis at any time.
+
+More information on the article in questions is here https://gdpr-info.eu/art-6-gdpr
 
 ## 5. Who can see your data
 
@@ -60,7 +66,6 @@ UK GDPR requires us to have a lawful basis for processing your information. Ours
 Your data is stored on servers run by Supabase, hosted in the EU. The safeguards we use include:
 
 - Row-level security at the database, so people can only see data they're authorised to access — not just enforced by the app.
-- Encrypted communication between your device and our servers.
 - One-way hashed passwords, which means even we can't read them.
 - Regular reviews of who can access what.
 
@@ -77,21 +82,20 @@ Two third parties help us run the app. They only process your data on our behalf
 
 While your account is active, we keep your data. When you leave or delete your account:
 
-- Profile information is removed within 30 days.
-- Attendance and booking records are kept for up to two years (for safety and accounting reasons), then deleted or anonymised.
-- Backups are rotated and cleared within 90 days.
+- Profile information is removed immediately.
+- Any other apperances of your uuid, for example, attendance will be anonymised immediately. 
 
 ## 9. Your rights
 
 Under UK GDPR, you have the right to:
 
-- **Access** — request a copy of the data we hold about you.
-- **Rectification** — correct anything inaccurate.
-- **Erasure** — ask us to delete your data.
-- **Restriction** — ask us to pause certain kinds of processing.
-- **Object** — push back on processing we do under legitimate interests.
-- **Portability** — receive your data in a format you can take elsewhere.
-- **Withdraw consent** — whenever consent is the basis for processing.
+- **Withdraw consent** — (Article 7) whenever consent is the basis for processing.
+- **Access** — (Article 15) request a copy of the data we hold about you.
+- **Rectification** — (Article 16) correct anything inaccurate.
+- **Erasure** — (Article 17) ask us to delete your data.
+- **Restriction** — (Article 18) ask us to pause certain kinds of processing.
+- **Portability** — (Article 20) receive your data in a format you can take elsewhere.
+- **Object** — (Article 21) push back on processing we do under legitimate interests.
 
 To use any of these, email carl@owenbooth.com. We'll respond within one month.
 

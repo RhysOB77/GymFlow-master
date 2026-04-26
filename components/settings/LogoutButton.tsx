@@ -2,8 +2,7 @@ import { supabase } from '@/supabaseClient';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useRouter } from 'expo-router';
 import React, { useState } from 'react';
-import { Alert, Button, StyleSheet } from 'react-native';
-import { ThemedView } from '../themed-view';
+import { Alert, Pressable, StyleSheet, Text } from 'react-native';
 
 export function LogoutButton() {
   const router = useRouter();
@@ -12,10 +11,7 @@ export function LogoutButton() {
   const handleLogout = async () => {
     setLoading(true);
     const { error } = await supabase.auth.signOut({ scope: 'global' });
-
-    const keys = await AsyncStorage.getAllKeys();
-    // console.log('=== ASYNCSTORAGE AFTER LOGOUT:', keys);
-
+    await AsyncStorage.getAllKeys();
     setLoading(false);
 
     if (error) {
@@ -26,17 +22,34 @@ export function LogoutButton() {
   };
 
   return (
-    <ThemedView style={styles.container}>
-      <Button
-        title={loading ? 'Logging out…' : 'Logout'}
-        onPress={handleLogout}
-        disabled={loading}
-        color= '#FFF'
-      />
-    </ThemedView>
+    <Pressable
+      style={({ pressed }) => [
+        styles.button,
+        pressed && styles.buttonPressed,
+        loading && styles.buttonDisabled,
+      ]}
+      onPress={handleLogout}
+      disabled={loading}
+    >
+      <Text style={styles.label}>{loading ? 'Logging out…' : 'Logout'}</Text>
+    </Pressable>
   );
 }
 
 const styles = StyleSheet.create({
-  container: { margin: 10, backgroundColor:'#0a7ea4', borderRadius: 12, },
+  button: {
+    marginTop: 10,
+    paddingVertical: 12,
+    paddingHorizontal: 14,
+    backgroundColor: '#0a7ea4',
+    borderRadius: 16,
+    alignItems: 'center',
+  },
+  buttonPressed: { opacity: 0.8 },
+  buttonDisabled: { opacity: 0.5 },
+  label: {
+    color: '#FFF',
+    fontSize: 16,
+    fontWeight: '600',
+  },
 });
