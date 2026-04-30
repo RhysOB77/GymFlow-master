@@ -8,6 +8,7 @@ For my project i could not find a viable way of publishing my app to both the ap
 
 For marking I will host my application using EAS Update. This is used to push the app's JavaScript code to Expo's cloud servers so people can run it through Expo Go without needing to build a full app or have your PC on. 
 The application can be accessed through the Expo Go application with the following [link](exp://u.expo.dev/fc618ffc-2cf6-4fa5-b238-618a73a37728/group/e0ddae12-066d-466f-b452-27384136364a)
+exp://u.expo.dev/fc618ffc-2cf6-4fa5-b238-618a73a37728/group/e0ddae12-066d-466f-b452-27384136364a
 
 Alternatively, if you have a android phone you can download the EAS preview build directly to your device using the following [link](https://expo.dev/accounts/rhysob77/projects/GymFlow/builds/d7973160-5feb-4db8-89d5-00424d23a4d2)
 
