@@ -48,6 +48,7 @@ export default function Index() {
     setRefreshKey(k => k + 1); // bump on every load
     setLoading(false);
   };
+  
 
   useEffect(() => {
     // console.log('AttendanceCalendar useEffect fired', { userId, refreshKey });

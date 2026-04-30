@@ -1,8 +1,15 @@
 # GymFlow
 
-A gym management app built with [Expo](https://expo.dev) and [Supabase](https://supabase.com). Members can check in via QR code, browse and book classes, and manage their accounts. Staff and admins can scan members in, manage events, and administer user accounts.
+A gym management app built with [Expo](https://expo.dev) and [Supabase](https://supabase.com). Members can check in via QR code, browse and book classes and manage their accounts. Staff and admins can scan members in, manage events and administer user accounts.
 
 Built with React Native, TypeScript, and Expo Router.
+
+For my project i could not find a viable way of publishing my app to both the apple app store and google play store. Despite paying for both developer accounts - they placed far too many boundaries which made it impossible to publish them given the short time frame - this includes a requirement of 12 test users minimum that cannot use emulators and a 14 day validation period.
+
+For marking I will host my application using EAS Update. This is used to push the app's JavaScript code to Expo's cloud servers so people can run it through Expo Go without needing to build a full app or have your PC on. 
+The application can be accessed through the Expo Go application with the following [link](exp://u.expo.dev/fc618ffc-2cf6-4fa5-b238-618a73a37728/group/e0ddae12-066d-466f-b452-27384136364a)
+
+Alternatively, if you have a android phone you can download the EAS preview build directly to your device using the following [link](https://expo.dev/accounts/rhysob77/projects/GymFlow/builds/d7973160-5feb-4db8-89d5-00424d23a4d2)
 
 ## Features
 
@@ -24,9 +31,18 @@ Built with React Native, TypeScript, and Expo Router.
 
 ## Get started
 
-You'll need Node.js and npm installed. Download them from [nodejs.org](https://nodejs.org/en/download).
+Another technique for ios and android use is by hosting it locally on your own computer and download the expo go application on your phone by doing the following:
+
+Firstly, you'll need Node.js and npm installed. Download them from [nodejs.org](https://nodejs.org/en/download).
+
+Once this is complete you will need to open the file directory in your comand prompt.
+```bash
+   cd C:\Users......GymFlow-master
+```
+
 
 1. **Install dependencies**
+This step is crucial for the application to function as intended
 
 ```bash
    npm install
@@ -37,6 +53,8 @@ You'll need Node.js and npm installed. Download them from [nodejs.org](https://n
    Create a `.env` file in the project root with your Supabase credentials:
 EXPO_PUBLIC_SUPABASE_URL=your-project-url
 EXPO_PUBLIC_SUPABASE_ANON_KEY=your-anon-key
+
+For my project i have already given a .env file with my public api 
 
 3. **Start the app**
 

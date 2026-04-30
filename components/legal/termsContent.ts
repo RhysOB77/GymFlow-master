@@ -9,7 +9,7 @@ export const TERMS_OF_SERVICE = `
 
 This document explains how GymFlow works, what information we collect about you, and what you can do about it. We've written it in plain English so you can actually read it. By signing up or using the app, you're agreeing to what's set out below.
 
-This document is concidered a template for development puposes and has not been reviewed by a contract review soliciter.
+This document is concidered a template for development puposes and has not been reviewed by a contract review soliciter. It is based off a auto generated one that can be found at https://www.termsfeed.com/live/2f6b816d-9b84-43b3-a57e-3c40256e111c
 
 When testing this app users will be given a fake account that holds no personally identifyable data.
 

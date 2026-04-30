@@ -90,6 +90,8 @@ export default function Login() {
     }
 
     router.replace('/');
+
+    console.log((await supabase.auth.getSession()).data.session?.access_token)
   };
 
   return (

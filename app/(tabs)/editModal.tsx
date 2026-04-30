@@ -422,7 +422,7 @@ export default function EditModal() {
                 <ThemedText style={styles.label}>Membership Expires</ThemedText>
                 <View style={styles.expiresRow}>
                   <TextInput
-                    style={[styles.input, { flex: 1 }]}
+                    style={[styles.input,styles.inputExpiry]}
                     placeholder="DD"
                     placeholderTextColor="#999"
                     value={expDay}
@@ -431,7 +431,7 @@ export default function EditModal() {
                     maxLength={2}
                   />
                   <TextInput
-                    style={[styles.input, { flex: 1 }]}
+                    style={[styles.input,styles.inputExpiry]}
                     placeholder="MM"
                     placeholderTextColor="#999"
                     value={expMonth}
@@ -440,7 +440,7 @@ export default function EditModal() {
                     maxLength={2}
                   />
                   <TextInput
-                    style={[styles.input, { flex: 1 }]}
+                    style={[styles.input,styles.inputExpiry]}
                     placeholder="YYYY"
                     placeholderTextColor="#999"
                     value={expYear}
@@ -506,8 +506,18 @@ const styles = StyleSheet.create({
 
   // Inputs
   input: {
-    backgroundColor: '#f2f2f2', borderRadius: 12,
-    paddingHorizontal: 14, paddingVertical: 12, fontSize: 14, color: '#000',
+    backgroundColor: '#f2f2f2', 
+    borderRadius: 12,
+    paddingHorizontal: 14, 
+    paddingVertical: 12, 
+    fontSize: 14, 
+    color: '#000',
+    maxWidth: 400,
+  },
+  inputExpiry: 
+  {
+    width: 110,
+    flex: 1,
   },
   label: { fontSize: 13, fontWeight: '600', opacity: 0.5, marginTop: 8 },
 
@@ -544,9 +554,9 @@ const styles = StyleSheet.create({
   pageInfo: { fontSize: 13, fontWeight: '600', opacity: 0.5 },
 
   // Form
-  form: { gap: 8, marginTop: 8 },
+  form: { gap: 8, marginTop: 8, maxWidth: 400, width: '100%' },
   formTitle: { fontSize: 20, fontWeight: '700', marginBottom: 8 },
-  expiresRow: { flexDirection: 'row', gap: 8, alignItems: 'center' },
+  expiresRow: { flexDirection: 'row', gap: 8, alignItems: 'center', maxWidth: 400, width: '100%' },
 
   // Save / blocked
   saveBtn: {

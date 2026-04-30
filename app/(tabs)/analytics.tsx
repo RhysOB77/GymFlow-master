@@ -65,8 +65,8 @@ export default function AnalyticsScreen() {
     const startOfMonth = new Date(now.getFullYear(), now.getMonth(), 1).toISOString();
     const startOfLastMonth = new Date(now.getFullYear(), now.getMonth() - 1, 1).toISOString();
     const endOfLastMonth = new Date(now.getFullYear(), now.getMonth(), 0, 23, 59, 59).toISOString();
+    const fourteenDaysAgo = new Date(Date.now() - 14 * 24 * 60 * 60 * 1000).toISOString();
     const thirtyDaysAgo = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000).toISOString();
-    const sixMonthsAgo = new Date(now.getFullYear(), now.getMonth() - 5, 1).toISOString();
 
     // All time
     const { count: allTime } = await supabase
@@ -115,27 +115,32 @@ export default function AnalyticsScreen() {
       setRetentionRate(null);
     }
 
-    // Daily bars
-    const { data: dailyData } = await supabase
+    // Daily bars — dedicated 14-day fetch, pre-seed all 14 days so gaps render as zero
+    const { data: dailyData14 } = await supabase
       .from('attendance').select('checked_in_at')
-      .gte('checked_in_at', thirtyDaysAgo)
+      .gte('checked_in_at', fourteenDaysAgo)
       .order('checked_in_at', { ascending: true });
 
     const dayCounts: Record<string, number> = {};
-    dailyData?.forEach(r => {
-      const d = new Date(r.checked_in_at);
+    for (let i = 13; i >= 0; i--) {
+      const d = new Date(Date.now() - i * 24 * 60 * 60 * 1000);
       const key = d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
-      dayCounts[key] = (dayCounts[key] ?? 0) + 1;
+      dayCounts[key] = 0;
+    }
+    dailyData14?.forEach(r => {
+      const key = new Date(r.checked_in_at).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' });
+      if (key in dayCounts) dayCounts[key]++;
     });
-    setDailyBars(Object.entries(dayCounts).slice(-14).map(([day, count]) => ({ day, count })));
+    setDailyBars(Object.entries(dayCounts).map(([day, count]) => ({ day, count })));
 
-    // Busiest hours
-    const { data: hourData } = await supabase
+    // Separate 30-day fetch for hour + weekday charts
+    const { data: data30 } = await supabase
       .from('attendance').select('checked_in_at')
       .gte('checked_in_at', thirtyDaysAgo);
 
+    // Busiest hours
     const hourCounts: Record<number, number> = {};
-    hourData?.forEach(r => {
+    data30?.forEach(r => {
       const h = new Date(r.checked_in_at).getHours();
       hourCounts[h] = (hourCounts[h] ?? 0) + 1;
     });
@@ -146,7 +151,7 @@ export default function AnalyticsScreen() {
 
     // Busiest day of week
     const weekdayCounts: Record<number, number> = {};
-    dailyData?.forEach(r => {
+    data30?.forEach(r => {
       const d = new Date(r.checked_in_at).getDay();
       weekdayCounts[d] = (weekdayCounts[d] ?? 0) + 1;
     });
@@ -384,7 +389,7 @@ export default function AnalyticsScreen() {
               {dailyBars.map((d, i) => (
                 <View key={i} style={styles.barCol}>
                   <View style={styles.barTrack}>
-                    <View style={[styles.bar, { height: Math.max((d.count / maxDaily) * BAR_TRACK_HEIGHT, 4) }]} />
+                    <View style={[styles.bar, { height: Math.max((d.count / maxDaily) * BAR_TRACK_HEIGHT, d.count > 0 ? 4 : 0) }]} />
                   </View>
                   <ThemedText style={styles.barLabel}>{d.day.split(' ')[0]}</ThemedText>
                 </View>
@@ -445,7 +450,7 @@ export default function AnalyticsScreen() {
           </View>
         )}
 
-        {dailyBars.length === 0 && hourBars.length === 0 && topMembers.length === 0 && (
+        {dailyBars.every(d => d.count === 0) && hourBars.length === 0 && topMembers.length === 0 && (
           <View style={styles.empty}>
             <ThemedText style={styles.emptyText}>No attendance data yet. Start scanning members to see analytics.</ThemedText>
           </View>
@@ -479,8 +484,8 @@ const styles = StyleSheet.create({
     flex: 1, borderRadius: 12, borderWidth: 1.5, padding: 14,
     alignItems: 'center', gap: 2, backgroundColor: 'rgba(0,0,0,0.02)',
   },
-  breakdownValue: { fontSize: 28, fontWeight: '800', letterSpacing: -1,paddingTop: 10 },
-  breakdownLabel: { fontSize: 12, opacity: 0.5, fontWeight: '600', },
+  breakdownValue: { fontSize: 28, fontWeight: '800', letterSpacing: -1, paddingTop: 10 },
+  breakdownLabel: { fontSize: 12, opacity: 0.5, fontWeight: '600' },
 
   roleRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   rolePill: {

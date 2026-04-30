@@ -7,19 +7,21 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 export default function TabsLayout() {
   const [role, setRole] = useState<string | null>(null);
+  const [status, setStatus] = useState<string | null>(null);
   const [loading, setLoading] = useState(true);
   const router = useRouter();
   const insets = useSafeAreaInsets();
 
   useEffect(() => {
-    const fetchRole = async (userId: string) => {
+    const fetchProfile = async (userId: string) => {
       const { data: profile } = await supabase
         .from('profiles')
-        .select('role')
+        .select('role, status')
         .eq('id', userId)
         .single();
 
       setRole(profile?.role ?? null);
+      setStatus(profile?.status ?? null);
       setLoading(false);
     };
 
@@ -27,11 +29,17 @@ export default function TabsLayout() {
       (event, session) => {
         if (event === 'INITIAL_SESSION' || event === 'SIGNED_IN') {
           if (session?.user) {
-            fetchRole(session.user.id);
+            fetchProfile(session.user.id);
           } else {
             setRole(null);
+            setStatus(null);
             setLoading(false);
           }
+        }
+        if (event === 'SIGNED_OUT') {
+          setRole(null);
+          setStatus(null);
+          setLoading(false);
         }
       }
     );
@@ -52,6 +60,14 @@ export default function TabsLayout() {
       </View>
     );
   }
+
+  // Helper: is this user a staff-level account *and* currently active?
+  const isActiveStaffOrAdmin =
+    !!role &&
+    ['admin', 'staff'].includes(role.toLowerCase()) &&
+    status === 'active';
+
+  const isActiveAdmin = role === 'admin' && status === 'active';
 
   return (
     <Tabs
@@ -120,9 +136,7 @@ export default function TabsLayout() {
         name="qr-scan"
         options={{
           title: 'QR Scan',
-          href: role && ['admin', 'staff'].includes(role.toLowerCase())
-            ? undefined
-            : null,
+          href: isActiveStaffOrAdmin ? undefined : null,
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? 'qr-code' : 'qr-code-outline'} size={22} color={color} />
           ),
@@ -132,7 +146,7 @@ export default function TabsLayout() {
         name="analytics"
         options={{
           title: 'Analytics',
-          href: role === 'admin' ? undefined : null,
+          href: isActiveAdmin ? undefined : null,
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? 'bar-chart' : 'bar-chart-outline'} size={22} color={color} />
           ),
@@ -142,9 +156,7 @@ export default function TabsLayout() {
         name="editModal"
         options={{
           title: 'Edit Member',
-          href: role && ['admin', 'staff'].includes(role.toLowerCase())
-            ? undefined
-            : null,
+          href: isActiveStaffOrAdmin ? undefined : null,
           tabBarIcon: ({ color, focused }) => (
             <Ionicons name={focused ? 'person' : 'person-outline'} size={22} color={color} />
           ),
